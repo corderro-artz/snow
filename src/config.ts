@@ -3,6 +3,7 @@ export type Keepsake = {
   assetLabel: string;
   states: State[];
   wardrobe?: string;
+  goodies?: string;
 };
 export const fallback: Keepsake = {
   assetLabel: "Voxel figure",
@@ -35,6 +36,7 @@ export function parseConfig(value: unknown): Keepsake {
     result.states = states
       .filter((s) => !ids.has(s.id) && ids.add(s.id))
       .slice(0, 32);
+  if (data.goodies === "goodies.json") result.goodies = "goodies.json";
   if (data.wardrobe === "wardrobe.json") result.wardrobe = "wardrobe.json";
   return result;
 }

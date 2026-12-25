@@ -105,7 +105,7 @@ test("published manifest and UI omit all note/greeting content", async ({
 }) => {
   await state(page);
   const manifest = await (await page.request.get("keepsake.json")).json();
-  expect(Object.keys(manifest).sort()).toEqual(["assetLabel", "states","wardrobe"]);
+  expect(Object.keys(manifest).sort()).toEqual(["assetLabel", "goodies", "states", "wardrobe"]);
   expect(
     await page
       .locator("#globe")

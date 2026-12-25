@@ -71,7 +71,26 @@
             >
               Wardrobe
             </button>
+            <button
+              type="button"
+              id="mode-goodies"
+              aria-controls="goodies"
+              aria-pressed="false"
+              hidden
+            >
+              Goodies
+            </button>
           </div>
+          <section id="goodies" aria-labelledby="goodies-title" hidden>
+            <h2 id="goodies-title">Box of goodies</h2>
+            <p>Choose a treat to drop in. Tap it again here to put it away.</p>
+            <div
+              id="goodies-grid"
+              role="group"
+              aria-label="Goodies in the globe"
+            ></div>
+            <small id="goodies-status" role="status" aria-live="polite"></small>
+          </section>
           <div id="globe-settings">
             <div class="section movement">
               <span class="field-title" id="float-title">Figure movement</span>
@@ -267,8 +286,13 @@
               <button type="button" id="reset">Reset to original</button>
             </div>
             <details id="pwa-options" class="motion-tuning" hidden>
-              <summary>Install &amp; offline</summary><small id="pwa-help">Use your browser menu to install Snowglobe. On iPhone or iPad, choose Share → Add to Home Screen.</small>
-              <button type="button" id="pwa-save">Save all looks offline</button><small id="pwa-status" role="status"></small>
+              <summary>Install &amp; offline</summary>
+              <small id="pwa-help"
+                >Use your browser menu to install Snowglobe. On iPhone or iPad,
+                choose Share → Add to Home Screen.</small
+              >
+              <button type="button" id="pwa-save">Save all looks offline</button
+              ><small id="pwa-status" role="status"></small>
             </details>
             <p class="hint" id="hint">
               Drag to tilt. Tap the figure to change its look.
@@ -281,7 +305,12 @@
               role="group"
               aria-label="Wardrobe category"
             ></div>
-            <div id="appearance-controls" class="appearance-controls" role="group" aria-label="Appearance"></div>
+            <div
+              id="appearance-controls"
+              class="appearance-controls"
+              role="group"
+              aria-label="Appearance"
+            ></div>
             <p id="closet-selection" class="selection"></p>
             <div id="closet-items" class="part-grid" role="group"></div>
             <div id="closet-colors"></div>

@@ -1,3 +1,4 @@
+import { GoodieWorld } from "./goodie-physics";
 import { SnowBed } from "./snow-bed";
 import { FreeRoll } from "./roll";
 import { Vector3, Quaternion } from "three";
@@ -98,6 +99,7 @@ const isNeutral = (v: V) => Math.hypot(v.x, v.y + 0.72, v.z + 0.65) < 0.0001;
 export class GlobeSim {
   readonly body: Body = { p: vec(0, -0.02, 0), v: vec() };
   readonly roll = new FreeRoll();
+  readonly goodies = new GoodieWorld();
   freeRoll = true;
   floatMode: FloatMode = "free";
   floatPhase: FloatPhase = "idle";
@@ -267,7 +269,25 @@ export class GlobeSim {
   accumulator = 0;
   aspect = 1;
   flakes: Flake[] = [];
-  quiet = false;
+  private reduced = false;
+  get quiet() {
+    return this.reduced;
+  }
+  set quiet(value: boolean) {
+    this.reduced = value;
+    this.syncStaticGoodies();
+  }
+  private syncStaticGoodies() {
+    const size = this.heroSize();
+    // Quiet renderer uses a fixed shallow three-quarter view, with no moving fitting overlay.
+    this.goodies.staticLayout(
+      this.reduced,
+      this.aspect,
+      this.body.p,
+      (this.shape.x + 0.11 * this.shape.z) * size * 0.5,
+      (this.shape.y + 0.025 * this.shape.z) * size * 0.5,
+    );
+  }
   shape = vec(1, 1, 0.65);
   random: () => number;
   groundLimit = 45;
@@ -343,10 +363,12 @@ export class GlobeSim {
     if (next !== this.aspect) {
       for (const f of this.flakes) f.p.x *= next / this.aspect;
       this.body.p.x *= next / this.aspect;
+      this.goodies.resize(this.aspect, next);
       this.aspect = next;
       this.rebuildPile();
     }
     confine(this.body, this.heroBounds(), 0);
+    if (this.quiet) this.syncStaticGoodies();
   }
   /** Preserve the familiar upright size; yield only as much as necessary while rolling in narrow devices. */
   heroSize() {
@@ -374,6 +396,7 @@ export class GlobeSim {
     if (!finite(strength)) return;
     strength = clamp((strength * this.response.shake) / 100, 0, 3.8);
     if (strength <= 0) return;
+    this.goodies.stir(strength, this.t);
     this.markActivity();
     // Small shakes peel loose grains from the top; a vigorous shake can
     // lift the whole bed, with packed grains yielding after the surface.
@@ -459,6 +482,7 @@ export class GlobeSim {
       2.4,
     );
     if (ix || iy) {
+      this.goodies.drag(ix, iy);
       const push = Math.hypot(ix, iy);
       this.current.x = clamp(this.current.x + ix * 0.28, -0.65, 0.65);
       this.current.y = clamp(this.current.y + iy * 0.28, -0.65, 0.65);
@@ -607,6 +631,31 @@ export class GlobeSim {
       );
     this.inverse.copy(this.roll.q).invert();
     const maxShell = Math.max(shell.x, shell.y, shell.z);
+    const hasGoodies = this.goodies.bodies.length > 0;
+    if (hasGoodies) {
+      this.goodies.step(
+        h,
+        t,
+        this.aspect,
+        g,
+        flow,
+        e,
+        visualCenter,
+        v,
+        this.roll.q,
+        this.roll.omega,
+        this.shape,
+        size,
+      );
+      const kick = this.goodies.reaction,
+        twist = this.goodies.twist;
+      // A moving prop gives the heavier figure a light bump, without changing its home/return state.
+      v.x += kick.x;
+      v.y += kick.y;
+      v.z += kick.z;
+      if (freelyActive && twist.lengthSq() > 0)
+        this.angular(twist.x, twist.y, twist.z, 0.13);
+    }
     const down = g.y < -0.23 && Math.abs(g.x) < 1.12 && e < 0.32;
     this.bedClock += h;
     if (this.bedClock >= 1 / 24) {
@@ -665,6 +714,7 @@ export class GlobeSim {
         q[k] += w[k] * h;
       }
       this.repelRolling(f, visualCenter, shell, maxShell);
+      if (hasGoodies) this.goodies.deflectFlake(f);
       confine(f, lim, 0.1);
       // Treat the bed as a contact surface, not just the bottom of the glass.
       // Skip grid lookups for flakes clearly above even a compressed bank.

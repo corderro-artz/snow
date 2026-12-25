@@ -1,0 +1,56 @@
+{
+  "goodies": [
+    {
+      "id": "hot-coffee",
+      "label": "Hot coffee",
+      "model": "models/goodies/hot-coffee.glb",
+      "thumbnail": "models/goodies/hot-coffee.png",
+      "size": [
+        0.224,
+        0.312,
+        0.2
+      ],
+      "radius": 0.216518,
+      "swatch": "#2f8068"
+    },
+    {
+      "id": "iced-coffee",
+      "label": "Iced coffee",
+      "model": "models/goodies/iced-coffee.glb",
+      "thumbnail": "models/goodies/iced-coffee.png",
+      "size": [
+        0.224,
+        0.368,
+        0.2
+      ],
+      "radius": 0.237487,
+      "swatch": "#e58b53"
+    },
+    {
+      "id": "wool-ball",
+      "label": "Ball of wool",
+      "model": "models/goodies/wool-ball.glb",
+      "thumbnail": "models/goodies/wool-ball.png",
+      "size": [
+        0.32,
+        0.24,
+        0.232
+      ],
+      "radius": 0.231206,
+      "swatch": "#bf759c"
+    },
+    {
+      "id": "almond-bar",
+      "label": "Almond Joy",
+      "model": "models/goodies/almond-bar.glb",
+      "thumbnail": "models/goodies/almond-bar.png",
+      "size": [
+        0.4,
+        0.136,
+        0.088
+      ],
+      "radius": 0.215778,
+      "swatch": "#285db2"
+    }
+  ]
+}

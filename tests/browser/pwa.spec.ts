@@ -133,7 +133,30 @@ test("installable in the Pages scope; worn and complete wardrobes survive real d
     await page.reload();
     await ready(page);
     await pickHead(page, "space-buns");
+    // Full download also caches items that have never been dropped on this device.
+    await page.locator("#settings-toggle").click();
+    await page.locator("#mode-goodies").click();
+    const yarn = page.locator('[data-goodie="wool-ball"]');
+    await yarn.click();
+    await expect(page.locator("#scene")).toHaveAttribute(
+      "data-goodies",
+      "wool-ball",
+    );
+    await yarn.click();
+    await expect(page.locator("#scene")).toHaveAttribute("data-goodies", "");
+    await yarn.click();
+    await expect(page.locator("#scene")).toHaveAttribute(
+      "data-goodies",
+      "wool-ball",
+    );
+    await page.locator("#settings-close").click();
     await page.screenshot({ path: info.outputPath("offline-switched.png") });
+    await page.reload();
+    await ready(page);
+    await expect(page.locator("#scene")).toHaveAttribute(
+      "data-goodies",
+      "wool-ball",
+    );
     expect(
       (await cacheInfo()).every(
         (v) => v.startsWith(base) && !v.includes("private"),

@@ -1,4 +1,6 @@
 import "./wardrobe.css";
+import "./goodies.css";
+import { goodieBox, loadGoodies, writeGoodies } from "./goodies";
 import "./style.css";
 import { loadConfig } from "./config";
 import {
@@ -38,6 +40,7 @@ let desired: Outfit | null = catalog ? getOutfit(catalog) : null,
   changeId = 0,
   loading = false;
 let closet: ReturnType<typeof dressingRoom> | undefined;
+let box: ReturnType<typeof goodieBox> | undefined;
 const picked = (patch: Partial<Outfit>) => {
   if (!catalog || !desired || !view) return;
   desired = normalize(catalog, { ...desired, ...patch });
@@ -67,7 +70,7 @@ async function dress() {
       } catch {
         if (id === changeId) {
           const message =
-            "That look couldn’t load. Your previous outfit is unchanged.";
+            "That look couldnâ€™t load. Your previous outfit is unchanged.";
           if (lastWorn) {
             desired = lastWorn;
             closet?.update(lastWorn, false, message);
@@ -131,14 +134,38 @@ function syncFitting() {
 const fittingObserver = new ResizeObserver(syncFitting);
 fittingObserver.observe(panel);
 window.addEventListener("resize", syncFitting);
+const modeSections = {
+  globe: "globe-settings",
+  wardrobe: "closet",
+  goodies: "goodies",
+} as const;
+function switchMode(mode: keyof typeof modeSections) {
+  for (const key of Object.keys(
+    modeSections,
+  ) as (keyof typeof modeSections)[]) {
+    $("#" + modeSections[key]).hidden = key !== mode;
+    $("#mode-" + key).setAttribute("aria-pressed", String(key === mode));
+  }
+  panel.dataset.mode = mode;
+  panel.scrollTop = 0;
+  syncFitting();
+}
+for (const key of Object.keys(modeSections) as (keyof typeof modeSections)[])
+  $("#mode-" + key).addEventListener("click", () => switchMode(key));
+switchMode("globe");
 function menu(open: boolean, focus = false) {
   if (open === !panel.hidden) return;
   panel.hidden = !open;
   syncFitting();
   toggle.setAttribute("aria-expanded", String(open));
   if (open && focus) {
-    if (closet) closet.focus();
-    else $("#snow").focus({ preventScroll: true });
+    const target =
+      panel.dataset.mode === "goodies"
+        ? "#mode-goodies"
+        : panel.dataset.mode === "wardrobe"
+          ? "#mode-wardrobe"
+          : "#snow";
+    $(target).focus({ preventScroll: true });
   }
   if (!open && focus) toggle.focus({ preventScroll: true });
 }
@@ -265,6 +292,8 @@ $("#free-roll").addEventListener("click", () =>
 );
 $("#reset").addEventListener("click", () => {
   apply({ ...defaults });
+  if (box) box.reset();
+  else writeGoodies([]);
   if (catalog && desired) picked(normalize(catalog, null));
   setHint("Original look and settings restored.");
 });
@@ -272,6 +301,10 @@ function still() {
   view?.dispose();
   view = undefined;
   closet?.disable();
+  switchMode("globe");
+  $<HTMLButtonElement>("#mode-wardrobe").disabled = true;
+  box?.disable();
+  $<HTMLButtonElement>("#mode-goodies").disabled = true;
   root.dataset.render = "still";
   if (!$("#globe .still-art")) {
     const img = document.createElement("img");
@@ -323,13 +356,13 @@ const motion = startMotion(
         : state === "shake"
           ? "Shake on"
           : state === "waiting"
-            ? "Checking…"
+            ? "Checkingâ€¦"
             : "Enable tilt";
     const msg = (
       {
         on: "Tilt to drift. Shake gently to stir.",
         shake: "Shake to stir; drag to tilt.",
-        waiting: "Waiting for a motion reading…",
+        waiting: "Waiting for a motion readingâ€¦",
         denied: "Motion was not enabled. Drag to tilt instead.",
         insecure: "Motion needs HTTPS. Drag to tilt instead.",
         unavailable: "No tilt sensor found. Drag to tilt instead.",
@@ -398,11 +431,23 @@ function nextPose() {
   setHint("No other looks are available.");
 }
 if (catalog && desired && view) {
-  closet = dressingRoom(catalog, desired, picked, shuffle, syncFitting);
+  closet = dressingRoom(catalog, desired, picked, shuffle);
+  $("#settings-modes").hidden = false;
   $("#pose").textContent = "Shuffle outfit";
   await dress();
-} else await show(0);
+} else {
+  $<HTMLButtonElement>("#mode-wardrobe").disabled = true;
+  await show(0);
+}
 root.dataset.ready = "true";
+async function initGoodies() {
+  const items = await loadGoodies(config.goodies);
+  if (!view || !items.length) return;
+  box = goodieBox(items, view);
+  $("#settings-modes").hidden = false;
+  $("#mode-goodies").hidden = false;
+}
+void initGoodies();
 motionBtn.addEventListener("click", () => {
   if (!view || view.sim.quiet) return;
   if (motion.enabled) {
@@ -473,7 +518,14 @@ canvas.addEventListener("pointerup", (e) => {
     restoreTilt();
     return;
   }
-  if (view.hits(e.clientX, e.clientY)) {
+  const target = view.hitTarget(e.clientX, e.clientY);
+  if (target && target !== "figure") {
+    root.dataset.lastGoodie = target;
+    if (!view.sim.quiet)
+      view.sim.goodies.nudge(target, 0, 0, prefs.response.drag / 100);
+    return;
+  }
+  if (target === "figure") {
     if (closet) shuffle();
     else nextPose();
   }
@@ -491,6 +543,7 @@ window.addEventListener("pagehide", (e) => {
     fittingObserver.disconnect();
     window.removeEventListener("resize", syncFitting);
     motion.stop();
+    box?.disable();
     view?.dispose();
   }
 });

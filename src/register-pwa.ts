@@ -79,7 +79,7 @@ if (
     save.disabled = !!state.complete;
     status.textContent = state.complete
       ? "All looks saved on this device."
-      : "Original look and worn items are cached. Save every look for offline outfit changes.";
+      : "The original look and previously used items are cached. Save every look and goodie for offline play.";
     save.addEventListener("click", async () => {
       save.disabled = true;
       status.textContent = "Saving the wardrobe on this device…";

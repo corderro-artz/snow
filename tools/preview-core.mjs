@@ -1,4 +1,5 @@
 import { installFiles } from "./pwa-files.mjs";
+import { goodieAssets } from "./goodie-assets.mjs";
 import { wardrobeAssets } from "./wardrobe-assets.mjs";
 import http from "node:http";
 import path from "node:path";
@@ -32,6 +33,11 @@ export async function approvedPaths(root = defaultRoot) {
     /(?:src|href)="(?:\.\/)?(assets\/[a-zA-Z0-9_-]+\.(?:js|css))"/g,
   ))
     names.add(match[1]);
+  if (cfg.goodies === "goodies.json") {
+    const file = path.join(root, "goodies.json");
+    for (const item of goodieAssets(JSON.parse(await readFile(file, "utf8"))))
+      names.add(item);
+  }
   if (cfg.wardrobe === "wardrobe.json") {
     const file = path.join(root, "wardrobe.json");
     for (const item of wardrobeAssets(JSON.parse(await readFile(file, "utf8"))))

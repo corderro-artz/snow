@@ -42,5 +42,6 @@
       "model": "models/wavy-ruched-jeans.glb"
     }
   ],
-  "wardrobe": "wardrobe.json"
+  "wardrobe": "wardrobe.json",
+  "goodies": "goodies.json"
 }

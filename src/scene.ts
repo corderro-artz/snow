@@ -1,6 +1,7 @@
 import * as T from "three";
 import { fittingFrame } from "./fitting-frame";
-import { EnsembleLibrary, type Ensemble } from "./ensemble";
+import type { Goodie, GoodieId } from "./goodies";
+import { EnsembleLibrary, disposeModel, type Ensemble } from "./ensemble";
 import type { Catalog, Outfit } from "./wardrobe";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { GlobeSim, clamp, MAX_FLAKES } from "./physics";
@@ -17,6 +18,8 @@ export class GlobeView {
   private scene = new T.Scene();
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
   private hero = new T.Group();
+  private props = new Map<GoodieId, T.Group>();
+  private propSources = new Map<GoodieId, Promise<T.Object3D>>();
   private forest = new T.Group();
   private layer: T.InstancedMesh;
   private glitter: T.InstancedMesh;
@@ -60,6 +63,7 @@ export class GlobeView {
       antialias: true,
       powerPreference: "low-power",
     });
+    this.updateGoodieList();
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
@@ -292,6 +296,14 @@ export class GlobeView {
       this.hero.scale.setScalar(this.fit.scale / extent);
       this.hero.rotation.set(0.025, -0.19, 0);
     }
+    for (const b of sim.goodies.bodies) {
+      const obj = this.props.get(b.id);
+      if (!obj) continue;
+      obj.visible = !this.fit;
+      obj.position.copy(b.p);
+      obj.quaternion.copy(b.q);
+      obj.scale.setScalar(b.scale);
+    }
     this.glow.position.copy(this.hero.position);
     this.glow.position.z -= 0.48;
     this.glow.scale.setScalar(this.hero.scale.x * 1.6);
@@ -406,7 +418,55 @@ export class GlobeView {
     this.paint();
     return true;
   }
-  hits(x: number, y: number) {
+  async placeGoodie(item: Goodie, valid: () => boolean) {
+    let source = this.propSources.get(item.id);
+    if (!source) {
+      source = this.loader
+        .loadAsync(new URL(item.model, base).href)
+        .then((g) => g.scene);
+      this.propSources.set(item.id, source);
+    }
+    let model: T.Object3D;
+    try {
+      model = await source;
+    } catch (e) {
+      if (this.propSources.get(item.id) === source)
+        this.propSources.delete(item.id);
+      throw e;
+    }
+    if (!this.running || !valid()) return false;
+    if (this.props.has(item.id)) return true;
+    // The native export uses a centered pivot and world-unit size; verify both
+    // to keep rendered skins and collision hulls registered even on unusual poses.
+    const bbox = new T.Box3().setFromObject(model),
+      size = bbox.getSize(new T.Vector3());
+    if (item.size.some((v, i) => Math.abs(v - size.getComponent(i)) > 0.002))
+      throw Error("Goodie dimensions do not match");
+    const mesh = model.clone(true),
+      node = new T.Group();
+    mesh.position.sub(bbox.getCenter(new T.Vector3()));
+    node.add(mesh);
+    node.userData.goodie = item.id;
+    this.sim.goodies.add(item.id, size.multiplyScalar(0.5), this.screenRatio);
+    this.scene.add(node);
+    this.props.set(item.id, node);
+    this.updateGoodieList();
+    this.paint();
+    return true;
+  }
+  removeGoodie(id: GoodieId) {
+    const node = this.props.get(id);
+    if (!node) return;
+    this.scene.remove(node);
+    this.props.delete(id);
+    this.sim.goodies.remove(id);
+    this.updateGoodieList();
+    if (this.running) this.paint();
+  }
+  private updateGoodieList() {
+    this.canvas.dataset.goodies = [...this.props.keys()].sort().join(",");
+  }
+  hitTarget(x: number, y: number): GoodieId | "figure" | undefined {
     const b = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(
       new T.Vector2(
@@ -415,9 +475,18 @@ export class GlobeView {
       ),
       this.camera,
     );
-    return (
-      !!this.model && this.ray.intersectObject(this.model, true).length > 0
+    const nodes: T.Object3D[] = [...this.props.values()].filter(
+      (p) => p.visible,
     );
+    if (this.model) nodes.push(this.model);
+    let obj: T.Object3D | null =
+      this.ray.intersectObjects(nodes, true)[0]?.object ?? null;
+    while (obj) {
+      if (obj.userData.goodie) return obj.userData.goodie as GoodieId;
+      if (obj === this.model) return "figure";
+      obj = obj.parent;
+    }
+    return undefined;
   }
   applyPreferences(p: Preferences) {
     this.sim.freeRoll = p.freeRoll;
@@ -465,6 +534,11 @@ export class GlobeView {
     document.removeEventListener("visibilitychange", this.visibility);
     this.wearing?.dispose();
     this.wardrobe.close();
+    this.props.clear();
+    this.sim.goodies.clear();
+    for (const src of this.propSources.values())
+      void src.then(disposeModel, () => {});
+    this.propSources.clear();
     this.renderer.dispose();
   }
 }

@@ -29,7 +29,6 @@ export function dressingRoom(
   initial: Outfit,
   choose: (patch: Partial<Outfit>) => void,
   shuffle: () => void,
-  onLayout: () => void,
 ) {
   let state = initial,
     slot: Tab = "head";
@@ -38,22 +37,6 @@ export function dressingRoom(
     group = byId("closet-items"),
     colors = byId("closet-colors"),
     feedback = byId("closet-feedback");
-  const modes = byId("settings-modes"),
-    globe = byId("globe-settings"),
-    wardrobeBtn = byId("mode-wardrobe") as HTMLButtonElement,
-    globeBtn = byId("mode-globe") as HTMLButtonElement;
-  modes.hidden = false;
-  function section(wardrobe: boolean) {
-    root.hidden = !wardrobe;
-    globe.hidden = wardrobe;
-    wardrobeBtn.setAttribute("aria-pressed", String(wardrobe));
-    globeBtn.setAttribute("aria-pressed", String(!wardrobe));
-    byId("settings-panel").dataset.mode = wardrobe ? "wardrobe" : "globe";
-    byId("settings-panel").scrollTop = 0;
-    onLayout();
-  }
-  wardrobeBtn.addEventListener("click", () => section(true));
-  globeBtn.addEventListener("click", () => section(false));
   byId("closet-shuffle").addEventListener("click", shuffle);
   const tabs: Tab[] = [...partSlots];
   if (c.outfits?.length) tabs.splice(3, 0, "onePiece");
@@ -261,18 +244,12 @@ export function dressingRoom(
     feedback.textContent = msg || (loading ? "Dressing..." : "");
     draw();
   }
-  section(false);
   draw();
   return {
     update,
     disable() {
-      wardrobeBtn.disabled = true;
-      section(false);
-    },
-    focus() {
-      (!root.hidden ? wardrobeBtn : byId("snow")).focus({
-        preventScroll: true,
-      });
+      for (const b of root.querySelectorAll<HTMLButtonElement>("button"))
+        b.disabled = true;
     },
   };
 }
