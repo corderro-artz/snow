@@ -32,7 +32,6 @@ const canvas = $<HTMLCanvasElement>("#scene"),
   status = $("#status"),
   motionBtn = $<HTMLButtonElement>("#motion"),
   motionOptOut = $<HTMLButtonElement>("#motion-opt-out"),
-  toggle = $<HTMLButtonElement>("#settings-toggle"),
   panel = $("#settings-panel");
 const config = await loadConfig();
 const catalog = await loadWardrobe(config.wardrobe);
@@ -125,65 +124,79 @@ function setHint(msg: string) {
   hint.textContent = msg;
   status.textContent = msg;
 }
+const menuSections = {
+  globe: {
+    id: "globe-settings",
+    trigger: "settings-toggle",
+    title: "Settings",
+  },
+  wardrobe: { id: "closet", trigger: "wardrobe-toggle", title: "Wardrobe" },
+  goodies: {
+    id: "goodies",
+    trigger: "goodies-toggle",
+    title: "Box of goodies",
+  },
+} as const;
+type Menu = keyof typeof menuSections;
+const menus = Object.keys(menuSections) as Menu[];
+const menuTrigger = (key: Menu) =>
+  $<HTMLButtonElement>("#" + menuSections[key].trigger);
+let activeMenu: Menu | null = null;
 function syncFitting() {
   view?.setFittingPanel(
-    !panel.hidden && panel.dataset.mode === "wardrobe"
-      ? panel.getBoundingClientRect()
-      : null,
+    activeMenu && !panel.hidden ? panel.getBoundingClientRect() : null,
+    activeMenu === "wardrobe",
   );
 }
 const fittingObserver = new ResizeObserver(syncFitting);
 fittingObserver.observe(panel);
 window.addEventListener("resize", syncFitting);
-const modeSections = {
-  globe: "globe-settings",
-  wardrobe: "closet",
-  goodies: "goodies",
-} as const;
-function switchMode(mode: keyof typeof modeSections) {
-  for (const key of Object.keys(
-    modeSections,
-  ) as (keyof typeof modeSections)[]) {
-    $("#" + modeSections[key]).hidden = key !== mode;
-    $("#mode-" + key).setAttribute("aria-pressed", String(key === mode));
+function menu(mode: Menu | null, focus = false) {
+  const previous = activeMenu;
+  if (mode && menuTrigger(mode).disabled) return;
+  if (mode === previous) return;
+  activeMenu = mode;
+  for (const key of menus) {
+    $("#" + menuSections[key].id).hidden = key !== mode;
+    menuTrigger(key).setAttribute("aria-expanded", String(key === mode));
   }
-  panel.dataset.mode = mode;
-  panel.scrollTop = 0;
-  syncFitting();
-}
-for (const key of Object.keys(modeSections) as (keyof typeof modeSections)[])
-  $("#mode-" + key).addEventListener("click", () => switchMode(key));
-switchMode("globe");
-function menu(open: boolean, focus = false) {
-  if (open === !panel.hidden) return;
-  panel.hidden = !open;
-  syncFitting();
-  toggle.setAttribute("aria-expanded", String(open));
-  if (open && focus) {
-    const target =
-      panel.dataset.mode === "goodies"
-        ? "#mode-goodies"
-        : panel.dataset.mode === "wardrobe"
-          ? "#mode-wardrobe"
-          : "#snow";
-    $(target).focus({ preventScroll: true });
+  panel.hidden = mode === null;
+  if (mode) {
+    panel.dataset.mode = mode;
+    $("#panel-title").textContent = menuSections[mode].title;
+    $("#settings-close").setAttribute(
+      "aria-label",
+      "Close " + menuSections[mode].title.toLowerCase(),
+    );
+    panel.scrollTop = 0;
   }
-  if (!open && focus) toggle.focus({ preventScroll: true });
+  syncFitting();
+  if (mode && focus) $("#settings-close").focus({ preventScroll: true });
+  if (!mode && previous && focus)
+    menuTrigger(previous).focus({ preventScroll: true });
 }
-toggle.addEventListener("click", () => menu(!!panel.hidden, true));
-$("#settings-close").addEventListener("click", () => menu(false, true));
+for (const key of menus)
+  menuTrigger(key).addEventListener("click", () =>
+    menu(activeMenu === key ? null : key, true),
+  );
+for (const key of menus) $("#" + menuSections[key].id).hidden = true;
+$("#settings-close").addEventListener("click", () => menu(null, true));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !panel.hidden) {
+  if (e.key === "Escape" && activeMenu) {
     e.preventDefault();
-    menu(false, true);
+    menu(null, true);
   }
 });
 document.addEventListener(
   "pointerdown",
   (e) => {
-    if (!panel.hidden && !$(".settings").contains(e.target as Node)) {
+    if (activeMenu && !$(".settings").contains(e.target as Node)) {
       const restore = panel.contains(document.activeElement);
-      menu(false, restore);
+      menu(null, restore);
+      // Consume the dismissing gesture rather than tapping a different item
+      // as its preview is restored to the full scene.
+      e.preventDefault();
+      e.stopPropagation();
     }
   },
   true,
@@ -306,10 +319,10 @@ function still() {
   view?.dispose();
   view = undefined;
   closet?.disable();
-  switchMode("globe");
-  $<HTMLButtonElement>("#mode-wardrobe").disabled = true;
+  if (activeMenu !== "globe") menu(activeMenu ? "globe" : null);
+  menuTrigger("wardrobe").disabled = true;
   box?.disable();
-  $<HTMLButtonElement>("#mode-goodies").disabled = true;
+  menuTrigger("goodies").disabled = true;
   root.dataset.render = "still";
   if (!$("#globe .still-art")) {
     const img = document.createElement("img");
@@ -463,11 +476,11 @@ function nextPose() {
 }
 if (catalog && desired && view) {
   closet = dressingRoom(catalog, desired, picked, shuffle);
-  $("#settings-modes").hidden = false;
+  menuTrigger("wardrobe").disabled = false;
   $("#pose").textContent = "Shuffle outfit";
   await dress();
 } else {
-  $<HTMLButtonElement>("#mode-wardrobe").disabled = true;
+  menuTrigger("wardrobe").disabled = true;
   await show(0);
 }
 root.dataset.ready = "true";
@@ -475,8 +488,7 @@ async function initGoodies() {
   const items = await loadGoodies(config.goodies);
   if (!view || !items.length) return;
   box = goodieBox(items, view);
-  $("#settings-modes").hidden = false;
-  $("#mode-goodies").hidden = false;
+  menuTrigger("goodies").disabled = false;
 }
 void initGoodies();
 function switchMotionOff() {

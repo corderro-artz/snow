@@ -17,8 +17,7 @@ const ready = async (p: Page) => {
   await expect(p.locator("#pwa-status")).not.toContainText("Preparing");
 };
 const pickHead = async (p: Page, id: string) => {
-  await p.locator("#settings-toggle").click();
-  await p.locator("#mode-wardrobe").click();
+  await p.locator("#wardrobe-toggle").click();
   await p.locator('[data-slot="head"]').click();
   await p.locator('[data-choice="head-' + id + '"]').click();
   await expect(p.locator("#globe")).toHaveAttribute(
@@ -134,8 +133,7 @@ test("installable in the Pages scope; worn and complete wardrobes survive real d
     await ready(page);
     await pickHead(page, "space-buns");
     // Full download also caches items that have never been dropped on this device.
-    await page.locator("#settings-toggle").click();
-    await page.locator("#mode-goodies").click();
+    await page.locator("#goodies-toggle").click();
     const yarn = page.locator('[data-goodie="wool-ball"]');
     await yarn.click();
     await expect(page.locator("#scene")).toHaveAttribute(

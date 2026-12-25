@@ -38,15 +38,50 @@ export class GlobeView {
   private scale = 1;
   private screenRatio = 1;
   private ray = new T.Raycaster();
+  private fittingPanel: DOMRect | null = null;
+  private fittingWardrobe = false;
   private fit: ReturnType<typeof fittingFrame> = null;
-  setFittingPanel(panel: DOMRect | null) {
-    const c = this.canvas.getBoundingClientRect();
-    this.fit = panel
-      ? fittingFrame(c.width, c.height, {
-          left: panel.left - c.left,
-          top: panel.top - c.top,
-        })
-      : null;
+  private quietFit: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null = null;
+  private updateFitting() {
+    const panel = this.fittingPanel,
+      c = this.canvas.getBoundingClientRect();
+    this.fit =
+      panel && this.fittingWardrobe
+        ? fittingFrame(c.width, c.height, {
+            left: panel.left - c.left,
+            top: panel.top - c.top,
+          })
+        : null;
+    this.quietFit = null;
+    // Quiet objects cannot drift out of the way of controls. Fit the entire
+    // chamber display into the uncovered area without changing simulation.
+    if (panel && !this.fittingWardrobe && c.width && c.height) {
+      const left = panel.left - c.left,
+        top = panel.top - c.top;
+      const sheet = left < c.width * 0.2 && top > c.height * 0.22;
+      const areaW = sheet ? c.width : left;
+      // Leave room for the three top controls in the portrait sheet.
+      const inset = sheet ? 65 : 0;
+      const areaH = sheet ? top - inset : c.height;
+      if (areaW > 48 && areaH > 60) {
+        this.quietFit = {
+          x: (areaW - c.width) / c.height,
+          y: 1 - (areaH + 2 * inset) / c.height,
+          width: (1.88 * areaW) / c.height,
+          height: (1.88 * areaH) / c.height,
+        };
+      }
+    }
+  }
+  setFittingPanel(panel: DOMRect | null, wardrobe = true) {
+    this.fittingPanel = panel;
+    this.fittingWardrobe = wardrobe;
+    this.updateFitting();
     if (this.running) this.paint();
   }
   private glow: T.Sprite;
@@ -284,8 +319,37 @@ export class GlobeView {
     this.canvas.dataset.floatPhase =
       sim.floatMode === "center" ? "center" : sim.floatPhase;
     this.canvas.dataset.rollVelocity = sim.roll.omega.length().toFixed(4);
-    if (this.fit) {
-      this.hero.position.set(this.fit.x, this.fit.y, p.z);
+    const fit = this.fit,
+      aperture = sim.quiet ? this.quietFit : null;
+    let quietFit: { x: number; y: number; scale: number } | null = null;
+    if (aperture) {
+      // Exact still poses are centered in their free area; do not shrink to
+      // fit empty space elsewhere in a very wide chamber.
+      const hx = ((sim.shape.x + 0.15 * sim.shape.z) * this.scale) / 2,
+        hy = ((sim.shape.y + 0.04 * sim.shape.z) * this.scale) / 2;
+      let left = p.x - hx,
+        right = p.x + hx,
+        bottom = p.y - hy,
+        top = p.y + hy;
+      for (const b of sim.goodies.bodies) {
+        left = Math.min(left, b.p.x - b.extent.x);
+        right = Math.max(right, b.p.x + b.extent.x);
+        bottom = Math.min(bottom, b.p.y - b.extent.y);
+        top = Math.max(top, b.p.y + b.extent.y);
+      }
+      const scale = Math.min(
+        1,
+        aperture.width / Math.max(0.01, right - left),
+        aperture.height / Math.max(0.01, top - bottom),
+      );
+      quietFit = {
+        x: aperture.x - ((left + right) * scale) / 2,
+        y: aperture.y - ((top + bottom) * scale) / 2,
+        scale,
+      };
+    }
+    if (fit) {
+      this.hero.position.set(fit.x, fit.y, p.z);
       // A crown or pom can rise beyond the unadorned head. Fit the actual
       // current native bounds above/beside the menu, not just a bare mannequin.
       const extent = Math.max(
@@ -293,16 +357,28 @@ export class GlobeView {
         sim.shape.y + Math.abs(sim.shape.z) * 0.025,
         (sim.shape.x + 0.19 * sim.shape.z) / 0.62,
       );
-      this.hero.scale.setScalar(this.fit.scale / extent);
+      this.hero.scale.setScalar(fit.scale / extent);
       this.hero.rotation.set(0.025, -0.19, 0);
+    } else if (quietFit) {
+      this.hero.position.set(
+        p.x * quietFit.scale + quietFit.x,
+        p.y * quietFit.scale + quietFit.y,
+        p.z,
+      );
+      this.hero.scale.setScalar(this.scale * quietFit.scale);
     }
     for (const b of sim.goodies.bodies) {
       const obj = this.props.get(b.id);
       if (!obj) continue;
-      obj.visible = !this.fit;
+      obj.visible = !fit;
       obj.position.copy(b.p);
       obj.quaternion.copy(b.q);
       obj.scale.setScalar(b.scale);
+      if (quietFit) {
+        obj.position.x = b.p.x * quietFit.scale + quietFit.x;
+        obj.position.y = b.p.y * quietFit.scale + quietFit.y;
+        obj.scale.multiplyScalar(quietFit.scale);
+      }
     }
     this.glow.position.copy(this.hero.position);
     this.glow.position.z -= 0.48;

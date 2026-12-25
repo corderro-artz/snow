@@ -31,7 +31,7 @@ test("every native piece and color is selectable on a whole dressed figure at no
     await page.locator('[data-slot="' + s + '"]').click();
   };
   const toggle = async () => {
-    await page.locator("#settings-toggle").click();
+    await page.locator("#wardrobe-toggle").click();
   };
   const opts = {
     head: source.heads,
@@ -42,7 +42,6 @@ test("every native piece and color is selectable on a whole dressed figure at no
   if (process.env.SNOW_CAPTURE)
     fs.mkdirSync(".qa/wardrobe-verified/sweep", { recursive: true });
   await toggle();
-  await page.locator("#mode-wardrobe").click();
   for (
     let i = 0;
     i < Math.max(...Object.values(opts).map((x) => x.length));

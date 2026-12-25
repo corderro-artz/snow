@@ -1,18 +1,7 @@
-/* The dressing room shares the existing glass popover: no extra button on the scene. */
+/* Wardrobe opens directly from its scene tool. */
 [hidden] {
   display: none !important;
 }
-.mode-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 3px;
-  margin: 0 0 12px;
-  background: #0b1b26;
-  border: 1px solid #d9f1e622;
-  border-radius: 10px;
-}
-.mode-switch button,
 .slot-nav button,
 .closet-foot button,
 .part-choice,
@@ -20,19 +9,6 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-}
-.mode-switch button {
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #b8cad1;
-  font-size: 0.78rem;
-  min-height: 33px;
-  font-weight: 600;
-}
-.mode-switch button[aria-pressed="true"] {
-  background: #34515f;
-  color: #fff;
 }
 .slot-nav {
   display: grid;
@@ -153,14 +129,6 @@
   font-size: 0.68rem;
 }
 @media (max-width: 520px) and (min-height: 520px) {
-  .panel[data-mode="wardrobe"] {
-    position: fixed;
-    right: 10px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    top: auto;
-    width: calc(100vw - 20px);
-    max-height: 46svh;
-  }
   .panel[data-mode="wardrobe"] .part-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

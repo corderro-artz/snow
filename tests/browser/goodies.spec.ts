@@ -4,8 +4,7 @@ const ids = ["hot-coffee", "iced-coffee", "wool-ball", "almond-bar"] as const;
 const activate = async (p: Page) => {
   await p.goto("./");
   await expect(p.locator("#globe")).toHaveAttribute("data-ready", "true");
-  await p.locator("#settings-toggle").click();
-  await p.locator("#mode-goodies").click();
+  await p.locator("#goodies-toggle").click();
 };
 const card = (p: Page, id: string) => p.locator('[data-goodie="' + id + '"]');
 test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
@@ -50,7 +49,7 @@ test("the box drops and removes exactly one of each actual model; reopen, reload
     );
     await expect(page.locator("#globe")).toHaveAttribute("data-pose", pose!);
   }
-  await page.locator("#settings-toggle").click();
+  await page.locator("#goodies-toggle").click();
   await card(page, "hot-coffee").click();
   await expect(c).toHaveAttribute(
     "data-goodies",
@@ -64,7 +63,6 @@ test("the box drops and removes exactly one of each actual model; reopen, reload
   await page.setViewportSize({ width: 960, height: 540 });
   await page.screenshot({ path: info.outputPath("landscape-all-four.png") });
   await page.locator("#settings-toggle").click();
-  await page.locator("#mode-globe").click();
   await page.locator("#reset").click();
   await expect(c).toHaveAttribute("data-goodies", "");
   await page.reload();
@@ -116,7 +114,7 @@ test("rapid add/remove, reset in flight and failed load never introduce ghost ob
   });
   await card(page, "almond-bar").click();
   await started;
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await page.locator("#reset").click();
   release();
   await page.waitForLoadState("networkidle");
@@ -144,7 +142,7 @@ test("reset before a delayed manifest resolves also clears previously selected i
   await page.locator("#settings-toggle").click();
   await page.locator("#reset").click();
   release();
-  await page.locator("#mode-goodies").click();
+  await page.locator("#goodies-toggle").click();
   await expect(card(page, "wool-ball")).toHaveAttribute(
     "aria-pressed",
     "false",
