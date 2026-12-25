@@ -1,3 +1,4 @@
+import { SnowBed } from "./snow-bed";
 import { FreeRoll } from "./roll";
 import { Vector3, Quaternion } from "three";
 export type V = { x: number; y: number; z: number };
@@ -69,6 +70,9 @@ export type Flake = Body & {
   weight: number;
   glitter: boolean;
   settled?: boolean;
+  restX?: number;
+  restY?: number;
+  restZ?: number;
 };
 export const MAX_FLAKES = 1200;
 export type FloatMode = "free" | "center";
@@ -267,8 +271,12 @@ export class GlobeSim {
   shape = vec(1, 1, 0.65);
   random: () => number;
   groundLimit = 45;
-  settledCount = 0;
-  private pile = new Map<number, number>();
+  private bed = new SnowBed<Flake>();
+  get settledCount() {
+    return this.bed.count;
+  }
+  private bedClock = 0;
+  private current = vec();
   constructor(count = 650, rng = Math.random) {
     this.random = rng;
     this.setSnowCount(count);
@@ -304,20 +312,11 @@ export class GlobeSim {
   }
   setGroundLimit(percent: number) {
     if (!finite(percent)) return;
-    this.groundLimit = clamp(percent, 0, 100);
-    this.rebuildPile();
-  }
-  private bin(x: number) {
-    return Math.floor((x + this.aspect) / 0.033);
-  }
-  private settle(f: Flake) {
-    const k = this.bin(f.p.x),
-      level = this.pile.get(k) ?? 0;
-    this.pile.set(k, level + 1);
-    this.settledCount++;
-    f.settled = true;
-    f.p.y = -0.974 + Math.min(0.19, level * 0.008 + (f.seed % 1) * 0.004);
-    f.v = vec();
+    const next = clamp(percent, 0, 100);
+    if (this.groundLimit !== next) {
+      this.groundLimit = next;
+      this.rebuildPile();
+    }
   }
   private recycle(f: Flake) {
     f.settled = false;
@@ -329,24 +328,13 @@ export class GlobeSim {
     f.v = vec(0, -0.07, 0);
   }
   private rebuildPile() {
-    this.pile.clear();
-    this.settledCount = 0;
+    this.bed.reset(this.aspect);
+    const capacity = this.groundCapacity;
     for (const f of this.flakes) {
       if (!f.settled) continue;
       f.settled = false;
-      if (this.settledCount < this.groundCapacity) this.settle(f);
+      if (this.settledCount < capacity) this.bed.deposit(f);
       else this.recycle(f);
-    }
-  }
-  private loosenGround() {
-    if (!this.settledCount) return;
-    this.pile.clear();
-    this.settledCount = 0;
-    for (const f of this.flakes) {
-      if (!f.settled) continue;
-      f.settled = false;
-      f.v.y = 0.12 + this.random() * 0.16;
-      f.v.x = (this.random() - 0.5) * 0.15;
     }
   }
   resize(aspect: number) {
@@ -387,9 +375,17 @@ export class GlobeSim {
     strength = clamp((strength * this.response.shake) / 100, 0, 3.8);
     if (strength <= 0) return;
     this.markActivity();
-    this.loosenGround();
+    // Small shakes peel loose grains from the top; a vigorous shake can
+    // lift the whole bed, with packed grains yielding after the surface.
+    this.bed.erode(
+      Math.max(4, this.settledCount * Math.min(1, strength * 0.52)),
+      this.gravity.x * 0.12,
+      this.gravity.z * 0.045,
+      0.18 + strength * 0.13,
+    );
     this.energy = clamp(this.energy + strength, 0, 2.4);
     for (const f of this.flakes) {
+      if (f.settled) continue;
       f.v.x += (this.random() - 0.5) * 0.5 * strength;
       f.v.y += (this.random() - 0.35) * 0.54 * strength;
       f.v.z += (this.random() - 0.5) * 0.32 * strength;
@@ -462,7 +458,18 @@ export class GlobeSim {
       0,
       2.4,
     );
-    if (this.energy > 0.22) this.loosenGround();
+    if (ix || iy) {
+      const push = Math.hypot(ix, iy);
+      this.current.x = clamp(this.current.x + ix * 0.28, -0.65, 0.65);
+      this.current.y = clamp(this.current.y + iy * 0.28, -0.65, 0.65);
+      if (push > 0.035)
+        this.bed.erode(
+          this.settledCount * Math.min(0.58, push * 0.55),
+          ix * 0.36,
+          0,
+          0.13 + push * 0.19,
+        );
+    }
     for (const f of this.flakes) {
       if (f.settled) continue;
       f.v.x = clamp(f.v.x + ix * 0.52, -1.1, 1.1);
@@ -498,6 +505,13 @@ export class GlobeSim {
       neutral.y + (this.target.y - neutral.y) * inputGain,
       neutral.z + (this.target.z - neutral.z) * inputGain,
     );
+    // Liquid carries a transient current during a change in orientation, then
+    // damps out even if the device is held tilted. No fluid-grid solve.
+    const flow = this.current,
+      fluidDrag = Math.exp(-1.7 * h);
+    flow.x = (flow.x + (desired.x - this.gravity.x) * h * 1.8) * fluidDrag;
+    flow.y = (flow.y + (desired.y - this.gravity.y) * h * 1.8) * fluidDrag;
+    flow.z = (flow.z + (desired.z - this.gravity.z) * h * 0.7) * fluidDrag;
     easeVec(this.gravity, desired, 1 - Math.exp(-7 * h));
     const angularGain =
       (this.response.roll / 100) *
@@ -593,25 +607,53 @@ export class GlobeSim {
       );
     this.inverse.copy(this.roll.q).invert();
     const maxShell = Math.max(shell.x, shell.y, shell.z);
-    const down = g.y < -0.38 && Math.abs(g.x) < 0.62 && e < 0.2;
-    if (this.settledCount && (g.y > -0.25 || Math.abs(g.x) > 0.78 || e > 0.4))
-      this.loosenGround();
+    const down = g.y < -0.23 && Math.abs(g.x) < 1.12 && e < 0.32;
+    this.bedClock += h;
+    if (this.bedClock >= 1 / 24) {
+      this.bedClock %= 1 / 24;
+      if (this.bed.count) {
+        // Inversion makes the floor the ceiling. Milder shear only skims the
+        // exposed grains, leaving the core of a drift at rest.
+        const tip = Math.max(0, Math.abs(g.x) - 0.63),
+          inverted = g.y > 0.08;
+        const erosion = inverted
+          ? Math.max(4, this.flakes.length * 0.19)
+          : this.bed.count * (tip * 0.1 + Math.max(0, e - 0.26) * 0.09);
+        this.bed.erode(
+          erosion,
+          g.x * 0.19 + flow.x * 0.32,
+          (g.z + 0.65) * 0.045,
+          inverted ? 0.27 : 0.1 + Math.min(e, 1.5) * 0.14,
+        );
+        this.bed.relax(g.x + flow.x * 0.55, g.y, g.z + flow.z, e);
+      }
+    }
+    const follow = 1 - Math.exp(-24 * h),
+      capacity = this.groundCapacity;
     for (const f of this.flakes) {
-      if (f.settled) continue;
+      if (f.settled) {
+        f.p.x += (f.restX! - f.p.x) * follow;
+        f.p.y += (f.restY! - f.p.y) * follow;
+        f.p.z += (f.restZ! - f.p.z) * follow;
+        continue;
+      }
       const q = f.p,
         w = f.v,
         d = f.glitter ? f.weight * 0.58 : f.weight;
       w.x +=
         (g.x * d +
+          flow.x * (f.glitter ? 1.28 : 0.94) +
           (0.01 + e * 0.85) *
             Math.sin(t * 1.72 + q.y * 5 + q.z * 4 + f.seed * 0.24)) *
         h;
       w.y +=
         (g.y * d +
+          flow.y * (f.glitter ? 1.28 : 0.94) +
           (0.005 + e * 0.63) * Math.cos(t * 1.1 + q.x * 4 + f.seed * 0.24)) *
         h;
       w.z +=
         (g.z * d * 0.32 +
+          flow.z +
           (0.003 + e * 0.45) * Math.sin(t * 1.22 + q.x * 3 - q.y * 4)) *
         h;
       for (const k of ["x", "y", "z"] as const) {
@@ -620,9 +662,15 @@ export class GlobeSim {
       }
       this.repelRolling(f, visualCenter, shell, maxShell);
       confine(f, lim, 0.1);
-      if (down && q.y <= -0.974) {
-        if (!f.glitter && this.settledCount < this.groundCapacity)
-          this.settle(f);
+      // Treat the bed as a contact surface, not just the bottom of the glass.
+      // Skip grid lookups for flakes clearly above even a compressed bank.
+      if (
+        down &&
+        w.y <= 0 &&
+        q.y < -0.43 &&
+        q.y <= this.bed.surface(q.x, q.z) + 0.003
+      ) {
+        if (!f.glitter && this.settledCount < capacity) this.bed.deposit(f);
         else this.recycle(f);
       }
     }

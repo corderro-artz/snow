@@ -307,6 +307,10 @@ export class GlobeView {
           s,
           1,
         );
+      } else if (f.settled) {
+        // Packed snow lies still in soft clumps rather than rotating in place.
+        o.rotation.set(0, 0, 0.2 * Math.sin(f.seed));
+        o.scale.set(0.014 + s * 1.3, 0.006 + s * 0.75, 1);
       } else {
         o.rotation.set(0, 0, f.seed + t * 0.1);
         o.scale.set(s, s, 1);
