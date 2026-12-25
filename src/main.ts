@@ -31,6 +31,7 @@ const canvas = $<HTMLCanvasElement>("#scene"),
   hint = $("#hint"),
   status = $("#status"),
   motionBtn = $<HTMLButtonElement>("#motion"),
+  motionOptOut = $<HTMLButtonElement>("#motion-opt-out"),
   toggle = $<HTMLButtonElement>("#settings-toggle"),
   panel = $("#settings-panel");
 const config = await loadConfig();
@@ -292,12 +293,16 @@ $("#free-roll").addEventListener("click", () =>
 );
 $("#reset").addEventListener("click", () => {
   apply({ ...defaults });
+  reduce();
   if (box) box.reset();
   else writeGoodies([]);
   if (catalog && desired) picked(normalize(catalog, null));
   setHint("Original look and settings restored.");
 });
+let releaseSensors = () => {};
 function still() {
+  motionOptOut.hidden = true;
+  releaseSensors();
   view?.dispose();
   view = undefined;
   closet?.disable();
@@ -349,18 +354,31 @@ const motion = startMotion(
   },
   (state) => {
     root.dataset.motion = state;
+    motionOptOut.hidden = state !== "gesture";
     motionBtn.disabled = state === "waiting" || !view;
+    motionBtn.setAttribute(
+      "aria-pressed",
+      String(["on", "shake", "auto"].includes(state)),
+    );
+    if (state === "denied") {
+      prefs = { ...prefs, deviceMotion: false };
+      savePreferences(prefs);
+    }
     motionBtn.textContent =
       state === "on"
         ? "Tilt on"
-        : state === "shake"
-          ? "Shake on"
-          : state === "waiting"
-            ? "Checkingâ€¦"
-            : "Enable tilt";
+        : state === "auto"
+          ? "Auto tilt on"
+          : state === "shake"
+            ? "Shake on"
+            : state === "waiting"
+              ? "Checkingâ€¦"
+              : "Enable tilt";
     const msg = (
       {
         on: "Tilt to drift. Shake gently to stir.",
+        auto: "Tilt responds automatically when your device sends motion. You can also drag.",
+        gesture: "Tap the globe to allow motion. You can always drag instead.",
         shake: "Shake to stir; drag to tilt.",
         waiting: "Waiting for a motion readingâ€¦",
         denied: "Motion was not enabled. Drag to tilt instead.",
@@ -373,24 +391,37 @@ const motion = startMotion(
   },
   () => prefs.response.shake / 100,
 );
+releaseSensors = motion.stop;
 function reduce() {
   if (!view) return;
+  motionOptOut.hidden = true;
+  motion.stop();
+  lastSensor = sensorDefault();
+  view.sim.setTilt(lastSensor, false);
   view.setQuiet(motionPreference.matches);
   $<HTMLButtonElement>("#free-roll").disabled = motionPreference.matches;
   if (view.sim.quiet) {
-    motion.stop();
-    lastSensor = sensorDefault();
     motionBtn.disabled = true;
     motionBtn.textContent = "Still mode";
+    motionBtn.setAttribute("aria-pressed", "false");
     root.dataset.motion = "reduced";
     $<HTMLButtonElement>("#stir").disabled = true;
     setHint("Reduced motion. Explore looks and wallpapers.");
   } else {
     motionBtn.disabled = false;
+    motionBtn.setAttribute("aria-pressed", "false");
     motionBtn.textContent = "Enable tilt";
     $<HTMLButtonElement>("#stir").disabled = false;
     root.dataset.motion = "off";
     setHint("Drag to tilt. Tap the figure to change its look.");
+    // A Windows desktop can advertise ten touch points while its primary
+    // pointer is a mouse. An iPad with a trackpad can report a Mac desktop.
+    const touchFirst =
+      matchMedia("(pointer: coarse)").matches ||
+      (navigator.maxTouchPoints > 0 &&
+        (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          navigator.platform === "MacIntel"));
+    if (touchFirst && prefs.deviceMotion) motion.arm();
   }
 }
 motionPreference.addEventListener("change", reduce);
@@ -448,16 +479,28 @@ async function initGoodies() {
   $("#mode-goodies").hidden = false;
 }
 void initGoodies();
+function switchMotionOff() {
+  if (!view || view.sim.quiet) return;
+  prefs = { ...prefs, deviceMotion: false };
+  savePreferences(prefs);
+  motion.stop();
+  lastSensor = sensorDefault();
+  view.sim.setTilt(lastSensor, false);
+  motionBtn.setAttribute("aria-pressed", "false");
+  motionBtn.textContent = "Enable tilt";
+  motionOptOut.hidden = true;
+  root.dataset.motion = "off";
+  setHint("Drag to tilt. Tap the figure to change its look.");
+}
+motionOptOut.addEventListener("click", switchMotionOff);
 motionBtn.addEventListener("click", () => {
   if (!view || view.sim.quiet) return;
-  if (motion.enabled) {
-    motion.stop();
-    lastSensor = sensorDefault();
-    view.sim.setTilt(lastSensor, false);
-    motionBtn.textContent = "Enable tilt";
-    root.dataset.motion = "off";
-    setHint("Drag to tilt. Tap the figure to change its look.");
-  } else void motion.enable();
+  if (motion.enabled && root.dataset.motion !== "gesture") switchMotionOff();
+  else {
+    prefs = { ...prefs, deviceMotion: true };
+    savePreferences(prefs);
+    void motion.enable();
+  }
 });
 $("#pose").addEventListener("click", () => (closet ? shuffle() : nextPose()));
 $("#stir").addEventListener("click", () => {
@@ -514,6 +557,18 @@ canvas.addEventListener("pointerup", (e) => {
   if (!drag || drag.id !== e.pointerId || !view) return;
   const was = drag;
   drag = null;
+  // Touch pointerup, unlike touch pointerdown, carries user activation.
+  // Consume this one tap rather than shuffling Ashley behind a permission sheet.
+  if (
+    e.isTrusted &&
+    e.pointerType !== "mouse" &&
+    !view.sim.quiet &&
+    motion.needsGesture
+  ) {
+    if (was.far) restoreTilt();
+    void motion.enable();
+    return;
+  }
   if (was.far) {
     restoreTilt();
     return;

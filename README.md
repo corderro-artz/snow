@@ -17,7 +17,7 @@ Stop the local server with Ctrl+C. `npm run dev` watches changes, rebuilds and s
 ## Controls
 
 - Tilt the device to change gravity; turn it over to reverse the direction. The model and particles conserve motion rather than moving with the camera.
-- **Enable tilt** requests motion/orientation permission directly from the tap. If permission is denied or no readings arrive, drag anywhere on the artwork to tilt. Shake-only hardware stays in drag/Shake mode.
+- On a touch-capable phone or tablet over HTTPS, the globe listens for tilt and shake immediately. Browsers that require permission ask on the first touch of the globe; tap **Allow** if prompted. The permission touch never shuffles Ashley. Dragging always works. Turn motion off or back on under **Globe**; an off choice or denial is remembered. Reduced-motion mode never enables sensors. Desktop mouse users can still explicitly enable tilt. Offline and Home Screen launches use the same rules; the browser controls permission.
 - Shake gently or press **Stir snow**. Snow and finer glitter have different settling speeds. The body uses soft wall contacts and approximated flake contact, not a full fluid solve.
 - Tap the figure or press **Shuffle outfit** to choose a random complete outfit. The scene stays text-free; no note or greeting is shipped. Open the compact three-dot menu for settings; press Escape or click outside to dismiss.
 - Desktop pointer drag gives both the figure and the liquid more momentum. Touch keeps the gentler tilt response.

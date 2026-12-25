@@ -12,6 +12,8 @@ export function startMotion(
     valid = false,
     linearOnly = false,
     enabled = false,
+    needsOrientationGesture = false,
+    needsMotionGesture = false,
     turn = 0,
     timer = 0;
   const angle = () =>
@@ -26,6 +28,7 @@ export function startMotion(
   };
   const ori = (event: DeviceOrientationEvent) => {
     if (!finite(event.beta) || !finite(event.gamma)) return;
+    needsOrientationGesture = false;
     seen();
     lastOri = performance.now();
     onTilt(tilt(event.beta, event.gamma, angle()));
@@ -36,6 +39,7 @@ export function startMotion(
     let intensity = 0;
     const now = performance.now();
     if (a && finite(a.x) && finite(a.y) && finite(a.z)) {
+      needsMotionGesture = false;
       const v = vec(a.x, a.y, a.z);
       if (!baseline) baseline = { ...v };
       intensity = Math.hypot(
@@ -59,6 +63,8 @@ export function startMotion(
       }
     }
     if (b && finite(b.x) && finite(b.y) && finite(b.z)) {
+      needsMotionGesture = false;
+      if (!linearOnly && !valid) onState("shake");
       linearOnly = true;
       intensity = Math.hypot(b.x, b.y, b.z);
     }
@@ -76,6 +82,7 @@ export function startMotion(
   function stop() {
     ++turn;
     enabled = false;
+    needsOrientationGesture = needsMotionGesture = false;
     valid = false;
     linearOnly = false;
     baseline = undefined;
@@ -84,6 +91,27 @@ export function startMotion(
     window.removeEventListener("deviceorientation", ori);
     window.removeEventListener("devicemotion", motion);
   }
+  const apis = () => ({
+    orientation: window.DeviceOrientationEvent as unknown as Gate | undefined,
+    motion: window.DeviceMotionEvent as unknown as Gate | undefined,
+  });
+  function attach(orientation: boolean, acceleration: boolean) {
+    enabled = true;
+    if (orientation) window.addEventListener("deviceorientation", ori);
+    if (acceleration) window.addEventListener("devicemotion", motion);
+  }
+  // Passive subscriptions never call a permission API. Some devices deliver
+  // previously authorized readings immediately; others require a trusted tap.
+  function arm() {
+    stop();
+    if (!window.isSecureContext) return onState("insecure");
+    const { orientation: o, motion: m } = apis();
+    if (!o && !m) return onState("unavailable");
+    needsOrientationGesture = typeof o?.requestPermission === "function";
+    needsMotionGesture = typeof m?.requestPermission === "function";
+    attach(!!o, !!m);
+    onState(needsOrientationGesture || needsMotionGesture ? "gesture" : "auto");
+  }
   async function enable() {
     stop();
     const id = turn;
@@ -91,21 +119,23 @@ export function startMotion(
       onState("insecure");
       return;
     }
-    const o = window.DeviceOrientationEvent as unknown as Gate | undefined,
-      m = window.DeviceMotionEvent as unknown as Gate | undefined;
+    const { orientation: o, motion: m } = apis();
     if (!o && !m) {
       onState("unavailable");
       return;
     }
-    const ask = (api: Gate | undefined) =>
-      !api
-        ? Promise.resolve(false)
-        : api.requestPermission
-          ? api
-              .requestPermission()
-              .then((v) => v === "granted")
-              .catch(() => false)
-          : Promise.resolve(true);
+    // Invoke both methods before the first await, in the activating gesture.
+    const ask = async (api: Gate | undefined) => {
+      try {
+        return (
+          !!api &&
+          (!api.requestPermission ||
+            (await api.requestPermission()) === "granted")
+        );
+      } catch {
+        return false;
+      }
+    };
     onState("waiting");
     try {
       const [go, gm] = await Promise.all([ask(o), ask(m)]);
@@ -114,16 +144,15 @@ export function startMotion(
         onState("denied");
         return;
       }
-      enabled = true;
-      if (go) window.addEventListener("deviceorientation", ori);
-      if (gm) window.addEventListener("devicemotion", motion);
+      attach(go, gm);
       timer = window.setTimeout(() => {
         if (!valid) {
           if (linearOnly) {
             onState("shake");
           } else {
-            stop();
-            onState("unavailable");
+            // Slow/temporarily sleeping sensors can still produce a first
+            // reading after this. Leave drag available AND keep listening.
+            onState("auto");
           }
         }
       }, 3000);
@@ -132,8 +161,12 @@ export function startMotion(
     }
   }
   return {
+    arm,
     enable,
     stop,
+    get needsGesture() {
+      return needsOrientationGesture || needsMotionGesture;
+    },
     get enabled() {
       return enabled;
     },

@@ -19,6 +19,7 @@ export type Palette = (typeof palettes)[number];
 export const SNOW_MAX = 1200,
   PREF_KEY = "snowglobe.settings.v2";
 export type Preferences = {
+  deviceMotion: boolean;
   freeRoll: boolean;
   floatMode: FloatMode;
   response: Response;
@@ -29,6 +30,7 @@ export type Preferences = {
   wallpaper: Wallpaper;
 };
 export const defaults: Preferences = {
+  deviceMotion: true,
   freeRoll: true,
   floatMode: "free",
   response: { ...defaultResponse },
@@ -52,6 +54,10 @@ export function parsePreferences(value: unknown): Preferences {
     value && typeof value === "object" ? value : {}
   ) as Partial<Preferences>;
   return {
+    deviceMotion:
+      typeof p.deviceMotion === "boolean"
+        ? p.deviceMotion
+        : defaults.deviceMotion,
     freeRoll: typeof p.freeRoll === "boolean" ? p.freeRoll : defaults.freeRoll,
     floatMode: p.floatMode === "center" ? "center" : "free",
     response: {
