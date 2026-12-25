@@ -361,3 +361,54 @@ small {
     scroll-behavior: auto;
   }
 }
+
+.float-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.float-choice button {
+  color: #cadde4;
+  background: #1d3443;
+  border: 1px solid #9fb6c34a;
+  border-radius: 8px;
+  min-height: 34px;
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.float-choice button[aria-pressed="true"] {
+  background: #34515f;
+  border-color: #e4c794;
+  color: #fff7dd;
+}
+.motion-tuning {
+  margin-top: 8px;
+  border: 1px solid #9fb6c32e;
+  border-radius: 8px;
+  padding: 0 9px;
+}
+.motion-tuning summary {
+  padding: 9px 0;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.motion-tuning .range {
+  margin: 5px 0 8px;
+}
+.motion-tuning .range input {
+  height: 20px;
+  margin-top: 0;
+}
+.motion-tuning small {
+  display: block;
+  color: #b4c7cf;
+  margin-bottom: 8px;
+}
+
+.float-explainer {
+  display: block;
+  margin: 6px 0 0;
+  color: #b4c7cf;
+  line-height: 1.3;
+}

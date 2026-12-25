@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 35000,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:49768/snow/",
+    baseURL: "http://127.0.0.1:49771/snow/",
     headless: true,
     channel: process.platform === "win32" ? "msedge" : undefined,
     launchOptions: {
@@ -15,7 +15,7 @@ export default defineConfig({
   },
   webServer: {
     command: "node tools/preview-pages.mjs",
-    url: "http://127.0.0.1:49768/snow/",
+    url: "http://127.0.0.1:49771/snow/",
     reuseExistingServer: false,
     timeout: 15000,
   },

@@ -4,6 +4,7 @@ export function startMotion(
   onTilt: (g: V) => void,
   onShake: () => void,
   onState: (s: string) => void,
+  shakeGain: () => number = () => 1,
 ) {
   let lastShake = -Infinity,
     lastOri = -Infinity,
@@ -61,7 +62,13 @@ export function startMotion(
       linearOnly = true;
       intensity = Math.hypot(b.x, b.y, b.z);
     }
-    if (intensity > 11 && now - lastShake > 680) {
+    const sensitivity = shakeGain();
+    if (
+      Number.isFinite(sensitivity) &&
+      sensitivity > 0 &&
+      intensity > 11 / Math.sqrt(Math.max(0.2, Math.min(2, sensitivity))) &&
+      now - lastShake > 680
+    ) {
       onShake();
       lastShake = now;
     }
