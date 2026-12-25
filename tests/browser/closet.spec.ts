@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 const boot = async (p: Page) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
@@ -20,16 +19,93 @@ async function pick(p: Page, slot: string, id: string) {
   await p.locator('[data-choice="' + slot + "-" + id + '"]').click();
   await expect(p.locator("#closet")).toHaveAttribute("aria-busy", "false");
 }
-async function image(p: Page) {
-  return createHash("sha256")
-    .update(
-      await p.screenshot({
-        clip: { x: 96, y: 180, width: 200, height: 480 },
-        animations: "disabled",
-      }),
-    )
-    .digest("hex");
+// Real WebGL + CSS compositor screenshots. Linux SwiftShader/Chrome 161
+// reproduced the same render with channel differences of at most two byte
+// levels, including the exact CI failure hashes (sometimes only one pixel).
+// Decode every pixel, allow that tiny arithmetic roundoff only, and require
+// exact alpha + dimensions. Never poll for the desired reference image.
+async function difference(p: Page, a: Buffer, b: Buffer) {
+  return p.evaluate(
+    async ([first, second]) => {
+      async function rgba(encoded: string) {
+        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return ctx.getImageData(0, 0, canvas.width, canvas.height);
+      }
+      const x = await rgba(first),
+        y = await rgba(second);
+      if (
+        x.width !== 200 ||
+        x.height !== 480 ||
+        x.width !== y.width ||
+        x.height !== y.height
+      )
+        throw Error("Unexpected screenshot dimensions");
+      let maxChannelDelta = 0,
+        materiallyChangedPixels = 0,
+        exactAlpha = true;
+      for (let i = 0; i < x.data.length; i += 4) {
+        const delta = Math.max(
+          Math.abs(x.data[i] - y.data[i]),
+          Math.abs(x.data[i + 1] - y.data[i + 1]),
+          Math.abs(x.data[i + 2] - y.data[i + 2]),
+        );
+        maxChannelDelta = Math.max(maxChannelDelta, delta);
+        if (delta > 20) materiallyChangedPixels++;
+        if (x.data[i + 3] !== y.data[i + 3]) exactAlpha = false;
+      }
+      return { maxChannelDelta, materiallyChangedPixels, exactAlpha };
+    },
+    [a.toString("base64"), b.toString("base64")],
+  );
 }
+async function image(p: Page) {
+  await expect(p.locator("#settings-panel")).toBeHidden();
+  await expect(p.locator("#globe")).toHaveAttribute("data-ready", "true");
+  const shot = async () => {
+    await p.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    return p.screenshot({
+      clip: { x: 96, y: 180, width: 200, height: 480 },
+      animations: "disabled",
+    });
+  };
+  let previous = await shot();
+  // Independently settle the compositor: two consecutive observed frames
+  // must agree to the measured rendering precision, or fail the test.
+  for (let i = 0; i < 5; i++) {
+    const next = await shot();
+    const d = await difference(p, previous, next);
+    if (d.exactAlpha && d.maxChannelDelta <= 2) return next;
+    previous = next;
+  }
+  throw Error("Reduced-motion screenshot did not settle");
+}
+async function unchanged(p: Page, a: Buffer, b: Buffer) {
+  const d = await difference(p, a, b);
+  expect(d.exactAlpha).toBe(true);
+  expect(d.maxChannelDelta).toBeLessThanOrEqual(2);
+}
+async function materiallyDifferent(p: Page, a: Buffer, b: Buffer) {
+  const d = await difference(p, a, b);
+  expect(d.exactAlpha).toBe(true);
+  expect(d.materiallyChangedPixels).toBeGreaterThan(500);
+  expect(d.maxChannelDelta).toBeGreaterThan(40);
+}
+const storedLook = (p: Page) =>
+  p.evaluate(() => localStorage.getItem("snowglobe.wardrobe.v1"));
 test("real independent wardrobe edits, shoe-dependent nail paint and native hair dyes persist", async ({
   page,
 }) => {
@@ -61,7 +137,7 @@ test("real independent wardrobe edits, shoe-dependent nail paint and native hair
   );
   await page.keyboard.press("Escape");
   await expect(page.locator("#settings-toggle")).toBeFocused();
-  expect(await image(page)).not.toBe(start);
+  await materiallyDifferent(page, start, await image(page));
   if (process.env.SNOW_CAPTURE) {
     fs.mkdirSync(".qa/wardrobe-verified", { recursive: true });
     await page.screenshot({ path: ".qa/wardrobe-verified/outfit.png" });
@@ -84,25 +160,53 @@ test("real independent wardrobe edits, shoe-dependent nail paint and native hair
 test("actual pigment-only changes are visible, reversible and load no new geometry", async ({
   page,
 }) => {
+  const models: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".glb")) models.push(r.url());
+  });
   await boot(page);
+  const pose = (await k(page))!;
+  const stored = await storedLook(page);
+  expect(stored).not.toBeNull();
+  const initialRequests = [...models];
+  expect(initialRequests).toHaveLength(4);
   const plain = await image(page);
   await closet(page);
   await page.locator('[data-choice="base-platinum"]').click();
   await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator('[data-choice="base-platinum"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("Escape");
   const dyed = await image(page);
-  expect(dyed).not.toBe(plain);
+  await materiallyDifferent(page, plain, dyed);
+  await expect(page.locator("#globe")).toHaveAttribute(
+    "data-pose",
+    pose.replace("|espresso|", "|platinum|"),
+  );
+  expect(JSON.parse((await storedLook(page))!).base).toBe("platinum");
+  expect(models).toEqual(initialRequests);
   await closet(page);
   await page.locator('[data-choice="base-espresso"]').click();
   await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator('[data-choice="base-espresso"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("Escape");
-  expect(await image(page)).toBe(plain);
+  await expect(page.locator("#globe")).toHaveAttribute("data-pose", pose);
+  expect(await storedLook(page)).toBe(stored);
+  expect(models).toEqual(initialRequests);
+  await unchanged(page, plain, await image(page));
 });
 test("failed module keeps the complete last outfit and can retry", async ({
   page,
 }) => {
   await boot(page);
   const start = await k(page);
+  const stored = await storedLook(page);
+  expect(stored).not.toBeNull();
   const initial = await image(page);
   await page.route("**/top-rust-hoodie.glb", (r) => r.abort(), { times: 1 });
   await closet(page);
@@ -111,8 +215,13 @@ test("failed module keeps the complete last outfit and can retry", async ({
     "previous outfit",
   );
   await expect(page.locator("#globe")).toHaveAttribute("data-pose", start!);
+  await expect(page.locator('[data-choice="top-heart"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("Escape");
-  expect(await image(page)).toBe(initial);
+  expect(await storedLook(page)).toBe(stored);
+  await unchanged(page, initial, await image(page));
   await closet(page);
   await pick(page, "top", "rust-hoodie");
   await expect(page.locator("#globe")).toHaveAttribute(
