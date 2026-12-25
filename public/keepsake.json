@@ -1,0 +1,46 @@
+{
+  "assetLabel": "Voxel figure",
+  "states": [
+    {
+      "id": "straight-heart-jeans",
+      "label": "Straight / Heart tank / Ripped jeans",
+      "model": "models/straight-heart-jeans.glb"
+    },
+    {
+      "id": "straight-heart-floral",
+      "label": "Straight / Heart tank / Floral shorts",
+      "model": "models/straight-heart-floral.glb"
+    },
+    {
+      "id": "straight-ruched-floral",
+      "label": "Straight / Ruched crop / Floral shorts",
+      "model": "models/straight-ruched-floral.glb"
+    },
+    {
+      "id": "straight-ruched-jeans",
+      "label": "Straight / Ruched crop / Ripped jeans",
+      "model": "models/straight-ruched-jeans.glb"
+    },
+    {
+      "id": "wavy-heart-floral",
+      "label": "Wavy / Heart tank / Floral shorts",
+      "model": "models/wavy-heart-floral.glb"
+    },
+    {
+      "id": "wavy-heart-jeans",
+      "label": "Wavy / Heart tank / Ripped jeans",
+      "model": "models/wavy-heart-jeans.glb"
+    },
+    {
+      "id": "wavy-ruched-floral",
+      "label": "Wavy / Ruched crop / Floral shorts",
+      "model": "models/wavy-ruched-floral.glb"
+    },
+    {
+      "id": "wavy-ruched-jeans",
+      "label": "Wavy / Ruched crop / Ripped jeans",
+      "model": "models/wavy-ruched-jeans.glb"
+    }
+  ],
+  "wardrobe": "wardrobe.json"
+}

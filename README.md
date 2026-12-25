@@ -1,0 +1,63 @@
+# A Little Winter World
+
+An interactive snowglobe that treats the screen as the glass of a snowglobe. A real 3D figure drifts in liquid while pixel snow and pastel glitter follow the device's gravity. No account, backend, third-party scripts, music or analytics. Every model is loaded locally from the built site.
+
+## Open on Windows
+
+Requires Node.js 24+ and npm. Double-click **Start.cmd** and open **http://127.0.0.1:4173/** in your browser, or:
+
+```powershell
+Set-Location <your-local-clone>
+npm ci
+npm start
+```
+
+Stop the local server with Ctrl+C. `npm run dev` watches changes, rebuilds and serves only the production bundle on loopback; refresh your browser after a build. `npm run preview` serves an existing build. Do not run a generic web or file server in the repository root.
+
+## Controls
+
+- Tilt the device to change gravity; turn it over to reverse the direction. The model and particles conserve motion rather than moving with the camera.
+- **Enable tilt** requests motion/orientation permission directly from the tap. If permission is denied or no readings arrive, drag anywhere on the artwork to tilt. Shake-only hardware stays in drag/Shake mode.
+- Shake gently or press **Stir snow**. Snow and finer glitter have different settling speeds. The body uses soft wall contacts and approximated flake contact, not a full fluid solve.
+- Tap the figure or press **Shuffle outfit** to choose a random complete outfit. The scene stays text-free; no note or greeting is shipped. Open the compact three-dot menu for settings; press Escape or click outside to dismiss.
+- Desktop pointer drag gives both the figure and the liquid more momentum. Touch keeps the gentler tilt response.
+- Snow amount controls the active count (0–1,200). Ground buildup sets the maximum settled share of snowflakes (excluding glitter); once the limit is reached, new arrivals recirculate to the top. Shake or turn the globe to release the pile.
+- Select a pastel mixed palette, white, pink, blue or a custom snow color. Choose from five wallpapers. Display preferences are stored only in this browser; Reset restores defaults.
+- Free roll is enabled by default. Vigorous drags, tilts, shakes and impacts impart angular momentum in all three dimensions. Liquid damping gradually settles the figure upright and front-facing. Free roll can be turned off in the settings. The original rainbow-heart tank is the default for fresh sessions and Reset to original; existing saved looks are otherwise preserved. Reduced motion is still by default. Looks, color and wallpaper controls remain usable; no continuous rendering. A neutral ornament and wallpaper remain available if WebGL is unavailable.
+
+## Wardrobe
+
+Open the three-dot button and select **Wardrobe**. Pick Hair, Tops, Bottoms or Shoes. Her entire figure stays above the picker on phones or beside it on larger screens. Closing the wardrobe returns the figure to the running snow simulation. The preview tiles are rendered from the same voxel models, not flat concept drawings. Pick a hair base and face-framing streak separately, or choose **Match base**. Under **Shoes → Barefoot**, choose a nail color. A tap on the figure or **Shuffle outfit** randomizes her outfit without touching the weather. Your last successful outfit is remembered on this browser; no account or upload.
+
+The closet has 14 tops and 14 bottoms (12 new each plus original cuts), optional glasses, seven hairstyles, six hair bases and six streak settings, six shoes and four barefoot finishes. Four required native NFTY modules plus optional glasses share one coordinate system and are loaded on demand. Palette changes reuse the selected geometry. A complete outfit replaces the old one only when all parts are ready; a failed load leaves the old outfit visible.
+
+## Customize the keepsake
+
+Edit **public/keepsake.json**. It contains the display label, original full-look fallback list, and the optional name of the public wardrobe catalog. The live state list accepts entries with `id`, `label` and a relative `model` path under `models/`. Use lowercase stable file names where possible.
+
+- Export each approved NFTY look as a standalone binary glTF 2.0 file with embedded textures/buffers. Keep Y up, front toward +Z, identical coordinate origin, units and scale for all variants. The first state's bounds determine the shared camera framing and pivot; subsequent poses do not jump in size.
+- Place only finished shareable exports in `public/models/`. Keep source photos, NFTY authoring files, Cookbooks, recipes, private metadata, personal provenance and intermediate lookbooks out of Git. `.local-assets/`, `private/`, `.qa/` and common NFTY source extensions are ignored.
+- The eight original combined looks remain available as a fallback if the modular catalog cannot load. The gallery otherwise uses the 46 native modules listed in **public/wardrobe.json**. Only approved exports, the thumbnail sheet and public presentation data belong there. A neutral ornament remains available if WebGL is unavailable.
+- Do not publish until the owner has approved the final likenesses. A normal GitHub Pages site and everything downloaded by the browser is public.
+
+## Phone/tablet checks
+
+`npm run preview:lan` explicitly exposes **only built, allowlisted assets** to your trusted LAN at port 4173. Ordinary HTTP on a LAN IP can verify touch, rendering and poses; it usually **cannot** grant physical sensor access. Use a trusted HTTPS origin on the actual phone/tablet for tilt/shake testing (for example the eventual approved GitHub Pages site). A desktop emulator cannot validate the device's actual sensor permission dialogs or hardware.
+
+Acceptance pass: iOS Safari and Android Chrome; portrait, both landscape rotations, flat and inverted; permission accepted/denied; no-sensor drag; shake then settle; tap to change looks; menu keyboard/focus and close; reduced motion; rotate/resize and background/foreground. Inspect normal views at readable sizes, not just tiny test thumbnails.
+
+## Verify and host
+
+```powershell
+npm test
+npm run build
+npm run test:e2e
+```
+
+Tests use installed Microsoft Edge on Windows; install Playwright Chromium on Linux (`npx playwright install --with-deps chromium`). The browser suite serves the production build under `/snow/`, mimicking a GitHub Pages project path. Set `SNOW_CAPTURE=1` to save normal-size screenshots under ignored `.qa/`. No physical-device or published-host claim is implied by headless tests.
+
+The Vite build copies the declared models and public ornaments, not an entire source tree. The preview serves only the generated page, referenced script/style and manifest assets. A GitHub Actions workflow is prepared, **not activated**: after approving publication, choose Pages → GitHub Actions for the intended repository. PRs validate; a main push/dispatch can deploy the reviewed `dist/` only. A private Git repository does not automatically make a Pages site private.
+
+## Structure
+
+`src/physics.ts` deterministic fixed-step dynamics and frame conversion; `src/motion.ts` sensor permissions, fallbacks, shake detection; `src/scene.ts` voxel/particle instancing, GLB lifetime, frame budget and foliage; `src/main.ts` input/state/accessible settings; `src/preferences.ts` validated browser-only preferences; `tools/public-assets.mjs` release asset allowlist; `tools/preview-core.mjs` dist-only server.

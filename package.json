@@ -1,0 +1,26 @@
+{
+  "name": "little-winter-world",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/develop.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "node tools/preview.mjs",
+    "test": "vitest run && node --test tests/preview.test.mjs",
+    "test:e2e": "playwright test",
+    "start": "npm run build && node tools/preview.mjs",
+    "preview:lan": "npm run build && node tools/preview.mjs --lan"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/three": "0.188.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

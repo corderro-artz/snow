@@ -1,0 +1,14 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.local
+.env*
+!*.example
+private/
+.local-assets/
+*.cbk
+*.rcp
+*.igt
+*.tin
+.qa/

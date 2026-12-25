@@ -1,0 +1,721 @@
+{
+  "version": 1,
+  "heads": [
+    {
+      "id": "straight",
+      "label": "Straight",
+      "model": "models/wardrobe/head-straight.glb",
+      "translation": [
+        -0.3,
+        0.75,
+        -0.20625
+      ],
+      "tile": 0
+    },
+    {
+      "id": "wavy",
+      "label": "Wavy",
+      "model": "models/wardrobe/head-wavy.glb",
+      "translation": [
+        -0.325,
+        0.75,
+        -0.20625
+      ],
+      "tile": 1
+    },
+    {
+      "id": "high-pony",
+      "label": "High ponytail",
+      "model": "models/wardrobe/head-high-pony.glb",
+      "translation": [
+        -0.2375,
+        0.8125,
+        -0.23125
+      ],
+      "tile": 2
+    },
+    {
+      "id": "low-pony",
+      "label": "Low ponytail",
+      "model": "models/wardrobe/head-low-pony.glb",
+      "translation": [
+        -0.275,
+        0.725,
+        -0.23125
+      ],
+      "tile": 3
+    },
+    {
+      "id": "braid",
+      "label": "Side braid",
+      "model": "models/wardrobe/head-braid.glb",
+      "translation": [
+        -0.2875,
+        0.7625,
+        -0.23125
+      ],
+      "tile": 4
+    },
+    {
+      "id": "bun",
+      "label": "Top bun",
+      "model": "models/wardrobe/head-bun.glb",
+      "translation": [
+        -0.2375,
+        0.95,
+        -0.23125
+      ],
+      "tile": 5
+    },
+    {
+      "id": "space-buns",
+      "label": "Space buns",
+      "model": "models/wardrobe/head-space-buns.glb",
+      "translation": [
+        -0.3,
+        0.95,
+        -0.23125
+      ],
+      "tile": 6
+    }
+  ],
+  "tops": [
+    {
+      "id": "heart",
+      "label": "Heart tank",
+      "model": "models/wardrobe/top-heart.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.09375
+      ],
+      "swatch": "#f6f1e5",
+      "tile": 7
+    },
+    {
+      "id": "ruched",
+      "label": "White ruched crop",
+      "model": "models/wardrobe/top-ruched.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.09375
+      ],
+      "swatch": "#f6f1e5",
+      "tile": 8
+    },
+    {
+      "id": "scoop-tank",
+      "label": "Black scoop tank",
+      "model": "models/wardrobe/top-scoop-tank.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#373640",
+      "tile": 9
+    },
+    {
+      "id": "crop-tee",
+      "label": "Black cropped tee",
+      "model": "models/wardrobe/top-crop-tee.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#3a3942",
+      "tile": 10
+    },
+    {
+      "id": "fitted-tee",
+      "label": "Charcoal fitted scoop tee",
+      "model": "models/wardrobe/top-fitted-tee.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#5b5c65",
+      "tile": 11
+    },
+    {
+      "id": "loose-tee",
+      "label": "Loose black scoop tee",
+      "model": "models/wardrobe/top-loose-tee.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#3d3d47",
+      "tile": 12
+    },
+    {
+      "id": "rust-hoodie",
+      "label": "Rust kangaroo hoodie",
+      "model": "models/wardrobe/top-rust-hoodie.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.11875
+      ],
+      "swatch": "#bf7956",
+      "tile": 13
+    },
+    {
+      "id": "burgundy-knit",
+      "label": "Burgundy ribbed knit",
+      "model": "models/wardrobe/top-burgundy-knit.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#824a5b",
+      "tile": 14
+    },
+    {
+      "id": "navy-sweatshirt",
+      "label": "Navy crewneck sweatshirt",
+      "model": "models/wardrobe/top-navy-sweatshirt.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.11875
+      ],
+      "swatch": "#4a6274",
+      "tile": 15
+    },
+    {
+      "id": "rose-cami",
+      "label": "Dusty rose camisole",
+      "model": "models/wardrobe/top-rose-cami.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.09375
+      ],
+      "swatch": "#eabc9f",
+      "tile": 16
+    },
+    {
+      "id": "black-zip",
+      "label": "Black zip jacket",
+      "model": "models/wardrobe/top-black-zip.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.11875
+      ],
+      "swatch": "#474752",
+      "tile": 17
+    },
+    {
+      "id": "ivory-wrap",
+      "label": "Ivory wrap blouse",
+      "model": "models/wardrobe/top-ivory-wrap.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#e8e0d5",
+      "tile": 18
+    },
+    {
+      "id": "rose-print-long",
+      "label": "Black rose-print long sleeve",
+      "model": "models/wardrobe/top-rose-print-long.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#303037",
+      "tile": 19
+    },
+    {
+      "id": "gray-cold-shoulder",
+      "label": "Distressed gray cold-shoulder knit",
+      "model": "models/wardrobe/top-gray-cold-shoulder.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#77777e",
+      "tile": 20
+    }
+  ],
+  "bottoms": [
+    {
+      "id": "jeans",
+      "label": "Distressed blue jeans",
+      "model": "models/wardrobe/bottom-jeans.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#7798b5",
+      "tile": 21
+    },
+    {
+      "id": "floral",
+      "label": "Rose-print shorts",
+      "model": "models/wardrobe/bottom-floral.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 22
+    },
+    {
+      "id": "stripe-leggings",
+      "label": "Black side-stripe leggings",
+      "model": "models/wardrobe/bottom-stripe-leggings.glb",
+      "translation": [
+        -0.175,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#353641",
+      "tile": 23
+    },
+    {
+      "id": "light-denim",
+      "label": "Light distressed denim",
+      "model": "models/wardrobe/bottom-light-denim.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#98b7c8",
+      "tile": 24
+    },
+    {
+      "id": "charcoal-joggers",
+      "label": "Charcoal cuff joggers",
+      "model": "models/wardrobe/bottom-charcoal-joggers.glb",
+      "translation": [
+        -0.2,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#535862",
+      "tile": 25
+    },
+    {
+      "id": "black-denim-shorts",
+      "label": "Black cuffed denim shorts",
+      "model": "models/wardrobe/bottom-black-denim-shorts.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 26
+    },
+    {
+      "id": "olive-cargos",
+      "label": "Olive cargo trousers",
+      "model": "models/wardrobe/bottom-olive-cargos.glb",
+      "translation": [
+        -0.2,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#838c6d",
+      "tile": 27
+    },
+    {
+      "id": "blue-denim-shorts",
+      "label": "Blue frayed denim shorts",
+      "model": "models/wardrobe/bottom-blue-denim-shorts.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 28
+    },
+    {
+      "id": "navy-running",
+      "label": "Navy running shorts",
+      "model": "models/wardrobe/bottom-navy-running.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 29
+    },
+    {
+      "id": "black-trousers",
+      "label": "Black straight trousers",
+      "model": "models/wardrobe/bottom-black-trousers.glb",
+      "translation": [
+        -0.2,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#454651",
+      "tile": 30
+    },
+    {
+      "id": "plaid-shorts",
+      "label": "Wine tartan shorts",
+      "model": "models/wardrobe/bottom-plaid-shorts.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 31
+    },
+    {
+      "id": "burgundy-leggings",
+      "label": "Burgundy panel leggings",
+      "model": "models/wardrobe/bottom-burgundy-leggings.glb",
+      "translation": [
+        -0.175,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#865069",
+      "tile": 32
+    },
+    {
+      "id": "light-wash-classic",
+      "label": "Light-wash classic blue jeans",
+      "model": "models/wardrobe/bottom-light-wash-classic.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#96bdd1",
+      "tile": 33
+    },
+    {
+      "id": "heather-gray-shorts",
+      "label": "Heather-gray casual shorts",
+      "model": "models/wardrobe/bottom-heather-gray-shorts.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#e9b69a",
+      "tile": 34
+    }
+  ],
+  "shoes": [
+    {
+      "id": "court-sneaker",
+      "label": "Court sneakers",
+      "model": "models/wardrobe/court-sneaker.glb",
+      "translation": [
+        -0.2,
+        0,
+        -0.06875
+      ],
+      "tile": 35
+    },
+    {
+      "id": "cloud-trainer",
+      "label": "Cloud trainers",
+      "model": "models/wardrobe/cloud-trainer.glb",
+      "translation": [
+        -0.2,
+        0,
+        -0.06875
+      ],
+      "tile": 36
+    },
+    {
+      "id": "chestnut-boot",
+      "label": "Chestnut ankle boots",
+      "model": "models/wardrobe/chestnut-boot.glb",
+      "translation": [
+        -0.2,
+        0,
+        -0.06875
+      ],
+      "tile": 37
+    },
+    {
+      "id": "ivory-slides",
+      "label": "Ivory slides",
+      "model": "models/wardrobe/ivory-slides.glb",
+      "translation": [
+        -0.2,
+        0,
+        -0.05625
+      ],
+      "tile": 38
+    },
+    {
+      "id": "ballet-flats",
+      "label": "Rose ballet flats",
+      "model": "models/wardrobe/ballet-flats.glb",
+      "translation": [
+        -0.1875,
+        0,
+        -0.05625
+      ],
+      "tile": 39
+    },
+    {
+      "id": "shearling-slippers",
+      "label": "Shearling slippers",
+      "model": "models/wardrobe/shearling-slippers.glb",
+      "translation": [
+        -0.2,
+        0,
+        -0.06875
+      ],
+      "tile": 40
+    },
+    {
+      "id": "barefoot",
+      "label": "Barefoot",
+      "model": "models/wardrobe/barefoot-natural.glb",
+      "translation": [
+        -0.1875,
+        0,
+        -0.05625
+      ],
+      "variants": [
+        {
+          "id": "natural",
+          "label": "Natural",
+          "model": "models/wardrobe/barefoot-natural.glb",
+          "translation": [
+            -0.1875,
+            0,
+            -0.05625
+          ],
+          "swatch": "#edc1b0"
+        },
+        {
+          "id": "blush",
+          "label": "Blush",
+          "model": "models/wardrobe/barefoot-blush.glb",
+          "translation": [
+            -0.1875,
+            0,
+            -0.05625
+          ],
+          "swatch": "#d88493"
+        },
+        {
+          "id": "cherry",
+          "label": "Cherry",
+          "model": "models/wardrobe/barefoot-cherry.glb",
+          "translation": [
+            -0.1875,
+            0,
+            -0.05625
+          ],
+          "swatch": "#a63851"
+        },
+        {
+          "id": "ink",
+          "label": "Ink",
+          "model": "models/wardrobe/barefoot-ink.glb",
+          "translation": [
+            -0.1875,
+            0,
+            -0.05625
+          ],
+          "swatch": "#443743"
+        }
+      ],
+      "tile": 41
+    }
+  ],
+  "hairColors": {
+    "base": {
+      "source": [
+        "#392c30",
+        "#473236",
+        "#553b3c",
+        "#65433f",
+        "#765348"
+      ],
+      "options": [
+        {
+          "id": "espresso",
+          "label": "Espresso",
+          "colors": [
+            "#392c30",
+            "#473236",
+            "#553b3c",
+            "#65433f",
+            "#765348"
+          ],
+          "swatch": "#553b3c"
+        },
+        {
+          "id": "ebony",
+          "label": "Ebony",
+          "colors": [
+            "#1b1921",
+            "#24212a",
+            "#302c35",
+            "#403b44",
+            "#514b51"
+          ],
+          "swatch": "#302c35"
+        },
+        {
+          "id": "chestnut",
+          "label": "Chestnut",
+          "colors": [
+            "#462f2a",
+            "#58392f",
+            "#704a3b",
+            "#835c48",
+            "#9a7359"
+          ],
+          "swatch": "#704a3b"
+        },
+        {
+          "id": "honey",
+          "label": "Honey",
+          "colors": [
+            "#76563a",
+            "#916a46",
+            "#ad8052",
+            "#c59966",
+            "#ddba82"
+          ],
+          "swatch": "#ad8052"
+        },
+        {
+          "id": "platinum",
+          "label": "Platinum",
+          "colors": [
+            "#8c807d",
+            "#afa29c",
+            "#c7bab0",
+            "#ded2c8",
+            "#f0e7dc"
+          ],
+          "swatch": "#c7bab0"
+        },
+        {
+          "id": "auburn",
+          "label": "Auburn",
+          "colors": [
+            "#502e32",
+            "#67393b",
+            "#874b43",
+            "#a25e50",
+            "#bd7864"
+          ],
+          "swatch": "#874b43"
+        }
+      ]
+    },
+    "streak": {
+      "source": [
+        "#e1b86b",
+        "#ecc982",
+        "#f8dea0",
+        "#ffeab5"
+      ],
+      "options": [
+        {
+          "id": "champagne",
+          "label": "Champagne",
+          "colors": [
+            "#e1b86b",
+            "#ecc982",
+            "#f8dea0",
+            "#ffeab5"
+          ],
+          "swatch": "#f8dea0"
+        },
+        {
+          "id": "rose",
+          "label": "Rose",
+          "colors": [
+            "#b87689",
+            "#d896a8",
+            "#efb2bd",
+            "#ffd8d7"
+          ],
+          "swatch": "#efb2bd"
+        },
+        {
+          "id": "ice",
+          "label": "Ice",
+          "colors": [
+            "#719fb5",
+            "#94bbc9",
+            "#b9d7e2",
+            "#dcf0f3"
+          ],
+          "swatch": "#b9d7e2"
+        },
+        {
+          "id": "lilac",
+          "label": "Lilac",
+          "colors": [
+            "#9685aa",
+            "#b7a2ca",
+            "#cebbe2",
+            "#e8d8f2"
+          ],
+          "swatch": "#cebbe2"
+        },
+        {
+          "id": "copper",
+          "label": "Copper",
+          "colors": [
+            "#a0674d",
+            "#c4825d",
+            "#dc9c72",
+            "#f3be94"
+          ],
+          "swatch": "#dc9c72"
+        },
+        {
+          "id": "none",
+          "label": "Match base",
+          "colors": [],
+          "swatch": "#746359",
+          "sameAsBase": true
+        }
+      ]
+    }
+  },
+  "tiles": {
+    "file": "wardrobe-tiles.webp",
+    "columns": 8,
+    "rows": 6
+  },
+  "accessories": [
+    {
+      "id": "glasses",
+      "label": "Glasses",
+      "model": "models/wardrobe/accessory-glasses.glb",
+      "translation": [
+        -0.21250000000000002,
+        1.1,
+        -0.026875000000000007
+      ]
+    }
+  ]
+}

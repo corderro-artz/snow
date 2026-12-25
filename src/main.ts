@@ -1,0 +1,450 @@
+import "./wardrobe.css";
+import "./style.css";
+import { loadConfig } from "./config";
+import {
+  loadWardrobe,
+  getOutfit,
+  normalize,
+  outfitKey,
+  randomOutfit,
+  saveOutfit,
+  type Outfit,
+} from "./wardrobe";
+import { dressingRoom } from "./dressing-room";
+import { GlobeView } from "./scene";
+import { vec, type V } from "./physics";
+import { startMotion } from "./motion";
+import {
+  defaults,
+  getPreferences,
+  parsePreferences,
+  savePreferences,
+  type Preferences,
+  type Wallpaper,
+  type Palette,
+} from "./preferences";
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const canvas = $<HTMLCanvasElement>("#scene"),
+  root = $("#globe"),
+  hint = $("#hint"),
+  status = $("#status"),
+  motionBtn = $<HTMLButtonElement>("#motion"),
+  toggle = $<HTMLButtonElement>("#settings-toggle"),
+  panel = $("#settings-panel");
+const config = await loadConfig();
+const catalog = await loadWardrobe(config.wardrobe);
+let desired: Outfit | null = catalog ? getOutfit(catalog) : null,
+  lastWorn: Outfit | null = null,
+  changeId = 0,
+  loading = false;
+let closet: ReturnType<typeof dressingRoom> | undefined;
+const picked = (patch: Partial<Outfit>) => {
+  if (!catalog || !desired || !view) return;
+  desired = normalize(catalog, { ...desired, ...patch });
+  ++changeId;
+  closet?.update(desired, true);
+  void dress();
+};
+const shuffle = () => {
+  if (catalog && desired) picked(randomOutfit(catalog, desired));
+};
+async function dress() {
+  if (!catalog || !desired || !view || loading) return;
+  loading = true;
+  try {
+    while (view && desired) {
+      const id = changeId,
+        choice = desired;
+      try {
+        if (await view.outfit(catalog, choice, () => id === changeId)) {
+          lastWorn = choice;
+          firstReady = true;
+          root.dataset.pose = outfitKey(choice);
+          saveOutfit(choice);
+          closet?.update(choice);
+          status.textContent = "Outfit updated.";
+        }
+      } catch {
+        if (id === changeId) {
+          const message =
+            "That look couldn’t load. Your previous outfit is unchanged.";
+          if (lastWorn) {
+            desired = lastWorn;
+            closet?.update(lastWorn, false, message);
+          } else {
+            await show(0);
+            closet?.update(
+              choice,
+              false,
+              "Original look shown. Choose an item to retry.",
+            );
+          }
+          setHint(message);
+        }
+      }
+      if (id === changeId) break;
+    }
+  } finally {
+    loading = false;
+  }
+}
+canvas.setAttribute(
+  "aria-label",
+  config.assetLabel + " floats in the snowglobe.",
+);
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let view: GlobeView | undefined,
+  idx = 0,
+  seq = 0,
+  firstReady = false,
+  prefs = getPreferences();
+const failed = new Set<number>(),
+  labels: Record<Wallpaper, string> = {
+    aurora: "Midnight aurora",
+    frost: "Icy frost",
+    rose: "Rose dusk",
+    evergreen: "Evergreen winter",
+    bokeh: "Warm bokeh",
+  };
+const sensorDefault = () => vec(0, -0.72, -0.65);
+let lastSensor: V = sensorDefault(),
+  drag: {
+    id: number;
+    x: number;
+    y: number;
+    lastX: number;
+    lastY: number;
+    far: boolean;
+    desktop: boolean;
+  } | null = null;
+function setHint(msg: string) {
+  hint.textContent = msg;
+  status.textContent = msg;
+}
+function syncFitting() {
+  view?.setFittingPanel(
+    !panel.hidden && panel.dataset.mode === "wardrobe"
+      ? panel.getBoundingClientRect()
+      : null,
+  );
+}
+const fittingObserver = new ResizeObserver(syncFitting);
+fittingObserver.observe(panel);
+window.addEventListener("resize", syncFitting);
+function menu(open: boolean, focus = false) {
+  if (open === !panel.hidden) return;
+  panel.hidden = !open;
+  syncFitting();
+  toggle.setAttribute("aria-expanded", String(open));
+  if (open && focus) {
+    if (closet) closet.focus();
+    else $("#snow").focus({ preventScroll: true });
+  }
+  if (!open && focus) toggle.focus({ preventScroll: true });
+}
+toggle.addEventListener("click", () => menu(!!panel.hidden, true));
+$("#settings-close").addEventListener("click", () => menu(false, true));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !panel.hidden) {
+    e.preventDefault();
+    menu(false, true);
+  }
+});
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!panel.hidden && !$(".settings").contains(e.target as Node)) {
+      const restore = panel.contains(document.activeElement);
+      menu(false, restore);
+    }
+  },
+  true,
+);
+function apply(p: Preferences, persist = true) {
+  prefs = parsePreferences(p);
+  if (persist) savePreferences(prefs);
+  root.dataset.wallpaper = prefs.wallpaper;
+  root.dataset.palette = prefs.palette;
+  $<HTMLInputElement>("#snow").value = String(prefs.snow);
+  $("#snow-value").textContent = String(prefs.snow);
+  $<HTMLInputElement>("#ground").value = String(prefs.ground);
+  $("#ground-value").textContent = prefs.ground + "%";
+  const custom = $<HTMLInputElement>("#custom-color");
+  custom.value = prefs.custom;
+  $("#custom-wrap").style.setProperty("--custom", prefs.custom);
+  $("#custom-wrap").classList.toggle("selected", prefs.palette === "custom");
+  custom.setAttribute(
+    "aria-label",
+    prefs.palette === "custom"
+      ? "Custom snow color, selected"
+      : "Custom snow color",
+  );
+  for (const b of panel.querySelectorAll<HTMLButtonElement>(
+    "button[data-palette]",
+  ))
+    b.setAttribute("aria-pressed", String(b.dataset.palette === prefs.palette));
+  for (const b of panel.querySelectorAll<HTMLButtonElement>(
+    "button[data-wallpaper]",
+  ))
+    b.setAttribute(
+      "aria-pressed",
+      String(b.dataset.wallpaper === prefs.wallpaper),
+    );
+  $("#wallpaper-label").textContent = labels[prefs.wallpaper];
+  const roll = $<HTMLButtonElement>("#free-roll");
+  roll.setAttribute("aria-pressed", String(prefs.freeRoll));
+  roll.textContent = "Free roll: " + (prefs.freeRoll ? "On" : "Off");
+  view?.applyPreferences(prefs);
+}
+$("#snow").addEventListener("input", (e) =>
+  apply({ ...prefs, snow: Number((e.target as HTMLInputElement).value) }),
+);
+$("#ground").addEventListener("input", (e) =>
+  apply({ ...prefs, ground: Number((e.target as HTMLInputElement).value) }),
+);
+for (const b of panel.querySelectorAll<HTMLButtonElement>(
+  "button[data-palette]",
+))
+  b.addEventListener("click", () =>
+    apply({ ...prefs, palette: b.dataset.palette as Palette }),
+  );
+for (const b of panel.querySelectorAll<HTMLButtonElement>(
+  "button[data-wallpaper]",
+))
+  b.addEventListener("click", () =>
+    apply({ ...prefs, wallpaper: b.dataset.wallpaper as Wallpaper }),
+  );
+const custom = $<HTMLInputElement>("#custom-color");
+custom.addEventListener("input", () =>
+  apply({ ...prefs, palette: "custom", custom: custom.value }),
+);
+custom.addEventListener("change", () =>
+  apply({ ...prefs, palette: "custom", custom: custom.value }),
+);
+custom.addEventListener("click", () => {
+  if (prefs.palette !== "custom") apply({ ...prefs, palette: "custom" });
+});
+$("#free-roll").addEventListener("click", () =>
+  apply({ ...prefs, freeRoll: !prefs.freeRoll }),
+);
+$("#reset").addEventListener("click", () => {
+  apply({ ...defaults });
+  if (catalog && desired) picked(normalize(catalog, null));
+  setHint("Original look and settings restored.");
+});
+function still() {
+  view?.dispose();
+  view = undefined;
+  closet?.disable();
+  root.dataset.render = "still";
+  if (!$("#globe .still-art")) {
+    const img = document.createElement("img");
+    img.className = "still-art";
+    img.src = new URL("keepsake.svg", document.baseURI).href;
+    img.alt = "Snowflake ornament";
+    canvas.after(img);
+  }
+  for (const id of [
+    "#motion",
+    "#stir",
+    "#pose",
+    "#snow",
+    "#ground",
+    "#free-roll",
+  ])
+    $<HTMLButtonElement | HTMLInputElement>(id).disabled = true;
+  setHint(
+    "3D graphics are unavailable. Wallpaper and color choices remain available.",
+  );
+}
+try {
+  view = new GlobeView(canvas, motionPreference.matches);
+  root.dataset.render = "webgl";
+} catch {
+  still();
+}
+apply(prefs, false);
+const motion = startMotion(
+  (g) => {
+    lastSensor = g;
+    if (view && !view.sim.quiet && !drag) {
+      view.sim.target = g;
+      root.dataset.gravity = [g.x, g.y, g.z].map((v) => v.toFixed(2)).join(",");
+    }
+  },
+  () => {
+    if (view && !view.sim.quiet) {
+      view.sim.stir(1.3);
+      root.dataset.lastStir = "motion";
+    }
+  },
+  (state) => {
+    root.dataset.motion = state;
+    motionBtn.disabled = state === "waiting" || !view;
+    motionBtn.textContent =
+      state === "on"
+        ? "Tilt on"
+        : state === "shake"
+          ? "Shake on"
+          : state === "waiting"
+            ? "Checking…"
+            : "Enable tilt";
+    const msg = (
+      {
+        on: "Tilt to drift. Shake gently to stir.",
+        shake: "Shake to stir; drag to tilt.",
+        waiting: "Waiting for a motion reading…",
+        denied: "Motion was not enabled. Drag to tilt instead.",
+        insecure: "Motion needs HTTPS. Drag to tilt instead.",
+        unavailable: "No tilt sensor found. Drag to tilt instead.",
+        off: "Drag to tilt. Tap the figure to change its look.",
+      } as Record<string, string>
+    )[state];
+    if (msg) setHint(msg);
+  },
+);
+function reduce() {
+  if (!view) return;
+  view.setQuiet(motionPreference.matches);
+  $<HTMLButtonElement>("#free-roll").disabled = motionPreference.matches;
+  if (view.sim.quiet) {
+    motion.stop();
+    lastSensor = sensorDefault();
+    motionBtn.disabled = true;
+    motionBtn.textContent = "Still mode";
+    root.dataset.motion = "reduced";
+    $<HTMLButtonElement>("#stir").disabled = true;
+    setHint("Reduced motion. Explore looks and wallpapers.");
+  } else {
+    motionBtn.disabled = false;
+    motionBtn.textContent = "Enable tilt";
+    $<HTMLButtonElement>("#stir").disabled = false;
+    root.dataset.motion = "off";
+    setHint("Drag to tilt. Tap the figure to change its look.");
+  }
+}
+motionPreference.addEventListener("change", reduce);
+reduce();
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  motion.stop();
+  still();
+});
+async function show(index: number) {
+  const n = ++seq,
+    i = (index + config.states.length) % config.states.length,
+    s = config.states[i];
+  if (!view) return;
+  try {
+    const applied = await view.state(s);
+    if (!applied || n !== seq) return;
+    idx = i;
+    firstReady = true;
+    root.dataset.pose = s.id;
+    status.textContent = s.label;
+    $("#pose").title = s.label;
+  } catch {
+    if (n !== seq) return;
+    failed.add(i);
+    if (!firstReady) still();
+    else setHint("That look could not load. The previous pose is still here.");
+  }
+}
+function nextPose() {
+  for (let n = 1; n <= config.states.length; n++) {
+    const i = (idx + n) % config.states.length;
+    if (!failed.has(i) && i !== idx) {
+      void show(i);
+      return;
+    }
+  }
+  setHint("No other looks are available.");
+}
+if (catalog && desired && view) {
+  closet = dressingRoom(catalog, desired, picked, shuffle, syncFitting);
+  $("#pose").textContent = "Shuffle outfit";
+  await dress();
+} else await show(0);
+root.dataset.ready = "true";
+motionBtn.addEventListener("click", () => {
+  if (!view || view.sim.quiet) return;
+  if (motion.enabled) {
+    motion.stop();
+    lastSensor = sensorDefault();
+    view.sim.target = lastSensor;
+    motionBtn.textContent = "Enable tilt";
+    root.dataset.motion = "off";
+    setHint("Drag to tilt. Tap the figure to change its look.");
+  } else void motion.enable();
+});
+$("#pose").addEventListener("click", () => (closet ? shuffle() : nextPose()));
+$("#stir").addEventListener("click", () => {
+  view?.sim.stir();
+  root.dataset.lastStir = "button";
+  status.textContent = "A swirl of snow";
+});
+canvas.addEventListener("pointerdown", (e) => {
+  if (!view || !e.isPrimary || e.button !== 0) return;
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    far: false,
+    desktop: e.pointerType === "mouse",
+  };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!view || !drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 6) drag.far = true;
+  if (drag.far && !view.sim.quiet) {
+    const span = Math.max(
+      45,
+      Math.min(canvas.clientHeight, canvas.clientWidth) * 0.27,
+    );
+    const stepX = (e.clientX - drag.lastX) / span,
+      stepY = (drag.lastY - e.clientY) / span;
+    view.sim.drag(dx / span, -dy / span, stepX, stepY, drag.desktop);
+    root.dataset.lastInput = "drag";
+    root.dataset.dragMode = drag.desktop ? "desktop" : "touch";
+  }
+  drag.lastX = e.clientX;
+  drag.lastY = e.clientY;
+});
+function restoreTilt() {
+  if (view)
+    view.sim.target = motion.trackingTilt ? lastSensor : sensorDefault();
+}
+canvas.addEventListener("pointerup", (e) => {
+  if (!drag || drag.id !== e.pointerId || !view) return;
+  const was = drag;
+  drag = null;
+  if (was.far) {
+    restoreTilt();
+    return;
+  }
+  if (view.hits(e.clientX, e.clientY)) {
+    if (closet) shuffle();
+    else nextPose();
+  }
+});
+canvas.addEventListener("pointercancel", () => {
+  if (drag) restoreTilt();
+  drag = null;
+});
+canvas.addEventListener("lostpointercapture", () => {
+  if (drag) restoreTilt();
+  drag = null;
+});
+window.addEventListener("pagehide", (e) => {
+  if (!e.persisted) {
+    fittingObserver.disconnect();
+    window.removeEventListener("resize", syncFitting);
+    motion.stop();
+    view?.dispose();
+  }
+});
