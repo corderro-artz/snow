@@ -194,7 +194,43 @@ function apply(p: Preferences, persist = true) {
   const roll = $<HTMLButtonElement>("#free-roll");
   roll.setAttribute("aria-pressed", String(prefs.freeRoll));
   roll.textContent = "Free roll: " + (prefs.freeRoll ? "On" : "Off");
+  root.dataset.floatMode = prefs.floatMode;
+  $("#float-explainer").textContent =
+    prefs.floatMode === "free"
+      ? "Roam freely, then gently drift home when untouched."
+      : "Stay around the center with a gentle spring motion.";
+  for (const b of panel.querySelectorAll<HTMLButtonElement>(
+    "[data-float-mode]",
+  ))
+    b.setAttribute(
+      "aria-pressed",
+      String(b.dataset.floatMode === prefs.floatMode),
+    );
+  for (const key of ["tilt", "shake", "drag", "roll"] as const) {
+    const slider = $<HTMLInputElement>("#response-" + key);
+    slider.value = String(prefs.response[key]);
+    slider.setAttribute("aria-valuetext", prefs.response[key] + "%");
+    $("#response-" + key + "-value").textContent = prefs.response[key] + "%";
+  }
   view?.applyPreferences(prefs);
+}
+for (const b of panel.querySelectorAll<HTMLButtonElement>("[data-float-mode]"))
+  b.addEventListener("click", () =>
+    apply({
+      ...prefs,
+      floatMode: b.dataset.floatMode === "center" ? "center" : "free",
+    }),
+  );
+for (const key of ["tilt", "shake", "drag", "roll"] as const) {
+  $("#response-" + key).addEventListener("input", (e) =>
+    apply({
+      ...prefs,
+      response: {
+        ...prefs.response,
+        [key]: Number((e.target as HTMLInputElement).value),
+      },
+    }),
+  );
 }
 $("#snow").addEventListener("input", (e) =>
   apply({ ...prefs, snow: Number((e.target as HTMLInputElement).value) }),
@@ -268,7 +304,7 @@ const motion = startMotion(
   (g) => {
     lastSensor = g;
     if (view && !view.sim.quiet && !drag) {
-      view.sim.target = g;
+      view.sim.setTilt(g, true);
       root.dataset.gravity = [g.x, g.y, g.z].map((v) => v.toFixed(2)).join(",");
     }
   },
@@ -302,6 +338,7 @@ const motion = startMotion(
     )[state];
     if (msg) setHint(msg);
   },
+  () => prefs.response.shake / 100,
 );
 function reduce() {
   if (!view) return;
@@ -371,7 +408,7 @@ motionBtn.addEventListener("click", () => {
   if (motion.enabled) {
     motion.stop();
     lastSensor = sensorDefault();
-    view.sim.target = lastSensor;
+    view.sim.setTilt(lastSensor, false);
     motionBtn.textContent = "Enable tilt";
     root.dataset.motion = "off";
     setHint("Drag to tilt. Tap the figure to change its look.");
@@ -379,6 +416,12 @@ motionBtn.addEventListener("click", () => {
 });
 $("#pose").addEventListener("click", () => (closet ? shuffle() : nextPose()));
 $("#stir").addEventListener("click", () => {
+  if (prefs.response.shake === 0) {
+    setHint(
+      "Shake / stir sensitivity is 0%. Increase it under Motion sensitivity.",
+    );
+    return;
+  }
   view?.sim.stir();
   root.dataset.lastStir = "button";
   status.textContent = "A swirl of snow";
@@ -417,7 +460,10 @@ canvas.addEventListener("pointermove", (e) => {
 });
 function restoreTilt() {
   if (view)
-    view.sim.target = motion.trackingTilt ? lastSensor : sensorDefault();
+    view.sim.setTilt(
+      motion.trackingTilt ? lastSensor : sensorDefault(),
+      motion.trackingTilt,
+    );
 }
 canvas.addEventListener("pointerup", (e) => {
   if (!drag || drag.id !== e.pointerId || !view) return;

@@ -259,7 +259,7 @@ export class GlobeView {
   private paint() {
     const sim = this.sim,
       o = this.o,
-      p = sim.body.p,
+      p = sim.displayPosition(),
       t = sim.t;
     this.scale = sim.heroSize();
     this.hero.position.set(p.x, p.y, p.z);
@@ -271,9 +271,25 @@ export class GlobeView {
       .map((v) => v.toFixed(5))
       .join(",");
     this.canvas.dataset.rollResting = String(sim.roll.resting);
+    const format = (v: { x: number; y: number; z: number }) =>
+      [v.x, v.y, v.z].map((n) => n.toFixed(4)).join(",");
+    this.canvas.dataset.bodyPosition = format(sim.body.p);
+    this.canvas.dataset.bodyVelocity = format(sim.body.v);
+    this.canvas.dataset.bodyBounds = format(sim.heroBounds());
+    this.canvas.dataset.floatMode = sim.floatMode;
+    this.canvas.dataset.floatPhase =
+      sim.floatMode === "center" ? "center" : sim.floatPhase;
+    this.canvas.dataset.rollVelocity = sim.roll.omega.length().toFixed(4);
     if (this.fit) {
       this.hero.position.set(this.fit.x, this.fit.y, p.z);
-      this.hero.scale.setScalar(this.fit.scale);
+      // A crown or pom can rise beyond the unadorned head. Fit the actual
+      // current native bounds above/beside the menu, not just a bare mannequin.
+      const extent = Math.max(
+        1,
+        sim.shape.y + Math.abs(sim.shape.z) * 0.025,
+        (sim.shape.x + 0.19 * sim.shape.z) / 0.62,
+      );
+      this.hero.scale.setScalar(this.fit.scale / extent);
       this.hero.rotation.set(0.025, -0.19, 0);
     }
     this.glow.position.copy(this.hero.position);
@@ -291,6 +307,10 @@ export class GlobeView {
           s,
           1,
         );
+      } else if (f.settled) {
+        // Packed snow lies still in soft clumps rather than rotating in place.
+        o.rotation.set(0, 0, 0.2 * Math.sin(f.seed));
+        o.scale.set(0.014 + s * 1.3, 0.006 + s * 0.75, 1);
       } else {
         o.rotation.set(0, 0, f.seed + t * 0.1);
         o.scale.set(s, s, 1);
@@ -401,6 +421,7 @@ export class GlobeView {
   }
   applyPreferences(p: Preferences) {
     this.sim.freeRoll = p.freeRoll;
+    this.sim.setMotion(p.floatMode, p.response);
     this.sim.setSnowCount(p.snow);
     this.sim.setGroundLimit(p.ground);
     const colors = snowColors(p);
@@ -421,6 +442,10 @@ export class GlobeView {
     this.sim.quiet = quiet;
     if (quiet) {
       this.sim.roll.reset();
+      this.sim.body.v.x = 0;
+      this.sim.body.v.y = 0;
+      this.sim.body.v.z = 0;
+      this.sim.setTilt({ x: 0, y: -0.72, z: -0.65 });
       this.sim.resize(this.screenRatio);
     }
     cancelAnimationFrame(this.req);

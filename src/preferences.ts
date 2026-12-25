@@ -1,4 +1,11 @@
-import { clamp, finite } from "./physics";
+import {
+  clamp,
+  finite,
+  responseValue,
+  defaultResponse,
+  type FloatMode,
+  type Response,
+} from "./physics";
 export const wallpapers = [
   "aurora",
   "frost",
@@ -13,6 +20,8 @@ export const SNOW_MAX = 1200,
   PREF_KEY = "snowglobe.settings.v2";
 export type Preferences = {
   freeRoll: boolean;
+  floatMode: FloatMode;
+  response: Response;
   snow: number;
   ground: number;
   palette: Palette;
@@ -21,6 +30,8 @@ export type Preferences = {
 };
 export const defaults: Preferences = {
   freeRoll: true,
+  floatMode: "free",
+  response: { ...defaultResponse },
   snow: 600,
   ground: 45,
   palette: "mixed",
@@ -42,6 +53,13 @@ export function parsePreferences(value: unknown): Preferences {
   ) as Partial<Preferences>;
   return {
     freeRoll: typeof p.freeRoll === "boolean" ? p.freeRoll : defaults.freeRoll,
+    floatMode: p.floatMode === "center" ? "center" : "free",
+    response: {
+      tilt: responseValue(p.response?.tilt),
+      shake: responseValue(p.response?.shake),
+      drag: responseValue(p.response?.drag),
+      roll: responseValue(p.response?.roll),
+    },
     snow: finite(p.snow)
       ? Math.round(clamp(p.snow, 0, SNOW_MAX) / 50) * 50
       : defaults.snow,

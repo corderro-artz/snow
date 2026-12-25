@@ -18,6 +18,10 @@ export function wardrobeAssets(c) {
     "shoes",
     "hairColors",
     "accessories",
+    "outfits",
+    "headwear",
+    "cosmetics",
+    "tattooCleanup",
     "tiles",
   ]);
   if (c.version !== 1) throw Error("Unknown wardrobe format.");
@@ -49,9 +53,47 @@ export function wardrobeAssets(c) {
       throw Error("Missing wardrobe slot.");
     for (const item of c[key]) part(item, key === "shoes");
   }
+  if (c.headwear)
+    for (const hat of c.headwear) {
+      const { byHead, rotationX, ...base } = hat;
+      part(base);
+      if (
+        rotationX !== undefined &&
+        rotationX !== 0 &&
+        rotationX !== -Math.PI / 2
+      )
+        throw Error("Invalid hat orientation.");
+      if (byHead !== undefined) {
+        keys(
+          byHead,
+          c.heads.map((h) => h.id),
+        );
+        for (const fit of Object.values(byHead)) {
+          keys(fit, ["model", "translation"]);
+          part({ ...base, ...fit });
+        }
+      }
+    }
+  if (c.outfits) for (const item of c.outfits) part(item);
+  if (
+    c.tattooCleanup !== undefined &&
+    (!Array.isArray(c.tattooCleanup) ||
+      c.tattooCleanup.length > 32 ||
+      !c.tattooCleanup.every(
+        (pair) =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          pair.every((v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)),
+      ))
+  )
+    throw Error("Invalid skin pigment mapping.");
   if (c.accessories) for (const item of c.accessories) part(item);
   keys(c.hairColors, ["base", "streak"]);
-  for (const ramp of Object.values(c.hairColors)) {
+  if (c.cosmetics) keys(c.cosmetics, ["lips", "nails"]);
+  for (const ramp of [
+    ...Object.values(c.hairColors),
+    ...Object.values(c.cosmetics ?? {}),
+  ]) {
     keys(ramp, ["options", "source"]);
     for (const dye of ramp.options)
       keys(dye, ["id", "label", "swatch", "colors", "sameAsBase"]);

@@ -20,7 +20,9 @@ export class FreeRoll {
     this.omega.clampLength(0, MAX_SPEED);
     this.active = Math.max(this.active, hold);
   }
-  observeGravity(next: V, enabled: boolean) {
+  observeGravity(next: V, enabled: boolean, gain = 1) {
+    gain = Number.isFinite(gain) ? Math.max(0, Math.min(4, gain)) : 0;
+    enabled = enabled && gain > 0;
     const dir = this.axis.set(next.x, next.y, next.z);
     if (
       dir.lengthSq() < 0.015 ||
@@ -38,7 +40,7 @@ export class FreeRoll {
     if (enabled) {
       if (axis.lengthSq() < 0.000001)
         axis.crossVectors(old, Math.abs(old.x) < 0.8 ? X : Y);
-      axis.normalize().multiplyScalar(Math.min(a * 6.5, 7.5));
+      axis.normalize().multiplyScalar(Math.min(a * 6.5 * gain, 9));
       this.kick(axis.x, axis.y, axis.z, 0.72);
     }
     old.copy(dir);

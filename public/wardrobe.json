@@ -62,7 +62,7 @@
       "model": "models/wardrobe/head-bun.glb",
       "translation": [
         -0.2375,
-        0.95,
+        0.9125,
         -0.23125
       ],
       "tile": 5
@@ -73,10 +73,65 @@
       "model": "models/wardrobe/head-space-buns.glb",
       "translation": [
         -0.3,
-        0.95,
+        0.9125,
         -0.23125
       ],
       "tile": 6
+    },
+    {
+      "id": "half-up",
+      "label": "Half-up twist",
+      "model": "models/wardrobe/head-half-up.glb",
+      "translation": [
+        -0.275,
+        0.9,
+        -0.26875
+      ],
+      "tile": 64
+    },
+    {
+      "id": "swept-lob",
+      "label": "Side-swept lob",
+      "model": "models/wardrobe/head-swept-lob.glb",
+      "translation": [
+        -0.3,
+        0.9125,
+        -0.23125
+      ],
+      "tile": 65
+    },
+    {
+      "id": "soft-curls",
+      "label": "Soft curls",
+      "model": "models/wardrobe/head-soft-curls.glb",
+      "translation": [
+        -0.35,
+        0.8875,
+        -0.23125
+      ],
+      "tile": 66
+    },
+    {
+      "id": "messy-chignon",
+      "label": "Low chignon",
+      "model": "models/wardrobe/head-messy-chignon.glb",
+      "translation": [
+        -0.2375,
+        0.9125,
+        -0.24375
+      ],
+      "tile": 67
+    },
+    {
+      "id": "double-braid",
+      "label": "Twin braids",
+      "model": "models/wardrobe/head-double-braid.glb",
+      "translation": [
+        -0.3125,
+        0.825,
+        -0.23125
+      ],
+      "tile": 68
     }
   ],
   "tops": [
@@ -247,6 +302,54 @@
       ],
       "swatch": "#77777e",
       "tile": 20
+    },
+    {
+      "id": "cherry-varsity",
+      "label": "Cherry varsity jacket",
+      "model": "models/wardrobe/top-cherry-varsity.glb",
+      "translation": [
+        -0.3125,
+        0.425,
+        -0.11875
+      ],
+      "swatch": "#a3404e",
+      "tile": 48
+    },
+    {
+      "id": "apricot-ruffle",
+      "label": "Apricot ruffle blouse",
+      "model": "models/wardrobe/top-apricot-ruffle.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#cf8e78",
+      "tile": 49
+    },
+    {
+      "id": "teal-argyle",
+      "label": "Teal argyle sweater vest",
+      "model": "models/wardrobe/top-teal-argyle.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#4b8681",
+      "tile": 50
+    },
+    {
+      "id": "sailor-collar",
+      "label": "Sailor-collar blouse",
+      "model": "models/wardrobe/top-sailor-collar.glb",
+      "translation": [
+        -0.3,
+        0.425,
+        -0.10625
+      ],
+      "swatch": "#536288",
+      "tile": 51
     }
   ],
   "bottoms": [
@@ -417,6 +520,54 @@
       ],
       "swatch": "#e9b69a",
       "tile": 34
+    },
+    {
+      "id": "tartan-skirt",
+      "label": "Berry tartan skirt",
+      "model": "models/wardrobe/bottom-tartan-skirt.glb",
+      "translation": [
+        -0.2125,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#8d4b59",
+      "tile": 52
+    },
+    {
+      "id": "denim-button-skirt",
+      "label": "Button-front denim skirt",
+      "model": "models/wardrobe/bottom-denim-button-skirt.glb",
+      "translation": [
+        -0.1875,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#557fa4",
+      "tile": 53
+    },
+    {
+      "id": "copper-flares",
+      "label": "Copper corduroy flares",
+      "model": "models/wardrobe/bottom-copper-flares.glb",
+      "translation": [
+        -0.2,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#ad7051",
+      "tile": 54
+    },
+    {
+      "id": "linen-culottes",
+      "label": "Pleated linen culottes",
+      "model": "models/wardrobe/bottom-linen-culottes.glb",
+      "translation": [
+        -0.2125,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#c2ad8f",
+      "tile": 55
     }
   ],
   "shoes": [
@@ -704,7 +855,7 @@
   "tiles": {
     "file": "wardrobe-tiles.webp",
     "columns": 8,
-    "rows": 6
+    "rows": 9
   },
   "accessories": [
     {
@@ -716,6 +867,444 @@
         1.1,
         -0.026875000000000007
       ]
+    }
+  ],
+  "cosmetics": {
+    "lips": {
+      "source": [
+        "#49303b",
+        "#8e5764",
+        "#733e4f",
+        "#bb7583"
+      ],
+      "options": [
+        {
+          "id": "original",
+          "label": "Original",
+          "swatch": "#49303b",
+          "colors": [
+            "#49303b",
+            "#8e5764",
+            "#733e4f",
+            "#bb7583"
+          ]
+        },
+        {
+          "id": "natural",
+          "label": "Natural lips",
+          "swatch": "#c4877e",
+          "colors": [
+            "#c4877e",
+            "#e4aaa0",
+            "#c4877e",
+            "#e4aaa0"
+          ]
+        },
+        {
+          "id": "rose",
+          "label": "Dusty rose",
+          "swatch": "#a65f70",
+          "colors": [
+            "#a65f70",
+            "#d9909d",
+            "#a65f70",
+            "#d9909d"
+          ]
+        },
+        {
+          "id": "cherry",
+          "label": "Cherry",
+          "swatch": "#9d3545",
+          "colors": [
+            "#9d3545",
+            "#e2676c",
+            "#9d3545",
+            "#e2676c"
+          ]
+        },
+        {
+          "id": "plum",
+          "label": "Plum",
+          "swatch": "#733d65",
+          "colors": [
+            "#733d65",
+            "#ae718f",
+            "#733d65",
+            "#ae718f"
+          ]
+        },
+        {
+          "id": "cocoa",
+          "label": "Cocoa",
+          "swatch": "#986651",
+          "colors": [
+            "#986651",
+            "#c78e72",
+            "#986651",
+            "#c78e72"
+          ]
+        },
+        {
+          "id": "midnight",
+          "label": "Midnight",
+          "swatch": "#332e3a",
+          "colors": [
+            "#332e3a",
+            "#605261",
+            "#332e3a",
+            "#605261"
+          ]
+        }
+      ]
+    },
+    "nails": {
+      "source": [
+        "#c79b92",
+        "#e0b5a6"
+      ],
+      "options": [
+        {
+          "id": "natural",
+          "label": "Natural nails",
+          "swatch": "#c79b92",
+          "colors": [
+            "#c79b92",
+            "#e0b5a6"
+          ]
+        },
+        {
+          "id": "blush",
+          "label": "Blush",
+          "swatch": "#ba788a",
+          "colors": [
+            "#ba788a",
+            "#e4a9b3"
+          ]
+        },
+        {
+          "id": "cherry",
+          "label": "Cherry",
+          "swatch": "#993847",
+          "colors": [
+            "#993847",
+            "#d76a73"
+          ]
+        },
+        {
+          "id": "lilac",
+          "label": "Lilac",
+          "swatch": "#9276a6",
+          "colors": [
+            "#9276a6",
+            "#c7afd4"
+          ]
+        },
+        {
+          "id": "mint",
+          "label": "Mint",
+          "swatch": "#5c9e94",
+          "colors": [
+            "#5c9e94",
+            "#a2d6bd"
+          ]
+        },
+        {
+          "id": "midnight",
+          "label": "Midnight",
+          "swatch": "#363744",
+          "colors": [
+            "#363744",
+            "#655d72"
+          ]
+        },
+        {
+          "id": "pearl",
+          "label": "Pearl",
+          "swatch": "#cdc2b4",
+          "colors": [
+            "#cdc2b4",
+            "#f2e7d8"
+          ]
+        }
+      ]
+    }
+  },
+  "tattooCleanup": [
+    [
+      "#745d61",
+      "#e8b194"
+    ],
+    [
+      "#65515b",
+      "#dba38b"
+    ],
+    [
+      "#77626b",
+      "#e9b69a"
+    ],
+    [
+      "#6d5862",
+      "#dda68e"
+    ],
+    [
+      "#755e66",
+      "#e3aa8f"
+    ],
+    [
+      "#775e65",
+      "#e3ab90"
+    ],
+    [
+      "#745e64",
+      "#e0ad94"
+    ],
+    [
+      "#79636c",
+      "#eabc9f"
+    ],
+    [
+      "#6b5861",
+      "#dca58c"
+    ],
+    [
+      "#725b64",
+      "#dfac8e"
+    ],
+    [
+      "#6f5963",
+      "#dcaa91"
+    ]
+  ],
+  "outfits": [
+    {
+      "id": "berry-wrap",
+      "label": "Berry velvet wrap dress",
+      "model": "models/wardrobe/outfit-berry-wrap.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#964764",
+      "tile": 56
+    },
+    {
+      "id": "midnight-slip",
+      "label": "Midnight bias-cut slip dress",
+      "model": "models/wardrobe/outfit-midnight-slip.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#364b63",
+      "tile": 57
+    },
+    {
+      "id": "juniper-pinafore",
+      "label": "Juniper cord pinafore",
+      "model": "models/wardrobe/outfit-juniper-pinafore.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#47726a",
+      "tile": 58
+    },
+    {
+      "id": "winter-sweater-dress",
+      "label": "Snowflake sweater dress",
+      "model": "models/wardrobe/outfit-winter-sweater-dress.glb",
+      "translation": [
+        -0.325,
+        0.075,
+        -0.11875
+      ],
+      "swatch": "#ad4b51",
+      "tile": 59
+    },
+    {
+      "id": "bluebell-sundress",
+      "label": "Bluebell tiered sundress",
+      "model": "models/wardrobe/outfit-bluebell-sundress.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.13125
+      ],
+      "swatch": "#7396c6",
+      "tile": 60
+    },
+    {
+      "id": "plum-party-dress",
+      "label": "Plum ribbon party dress",
+      "model": "models/wardrobe/outfit-plum-party-dress.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.13125
+      ],
+      "swatch": "#814a72",
+      "tile": 61
+    },
+    {
+      "id": "indigo-overalls",
+      "label": "Indigo carpenter overalls",
+      "model": "models/wardrobe/outfit-indigo-overalls.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#557491",
+      "tile": 62
+    },
+    {
+      "id": "sage-utility-jumpsuit",
+      "label": "Sage utility jumpsuit",
+      "model": "models/wardrobe/outfit-sage-utility-jumpsuit.glb",
+      "translation": [
+        -0.3,
+        0.075,
+        -0.10625
+      ],
+      "swatch": "#72856e",
+      "tile": 63
+    }
+  ],
+  "headwear": [
+    {
+      "id": "santa",
+      "label": "Santa hat",
+      "model": "models/wardrobe/headwear-santa-classic.glb",
+      "translation": [
+        -0.275,
+        1.3125,
+        -0.24375
+      ],
+      "swatch": "#b9394d",
+      "rotationX": 0,
+      "byHead": {
+        "high-pony": {
+          "model": "models/wardrobe/headwear-santa-ponytail.glb",
+          "translation": [
+            -0.2875,
+            1.3125,
+            -0.25625
+          ]
+        },
+        "bun": {
+          "model": "models/wardrobe/headwear-santa-updo.glb",
+          "translation": [
+            -0.2875,
+            1.3125,
+            -0.28125
+          ]
+        },
+        "space-buns": {
+          "model": "models/wardrobe/headwear-santa-twin.glb",
+          "translation": [
+            -0.3375,
+            1.3125,
+            -0.25625
+          ]
+        }
+      }
+    },
+    {
+      "id": "crown",
+      "label": "Jeweled crown",
+      "model": "models/wardrobe/headwear-crown-classic.glb",
+      "translation": [
+        -0.2125,
+        1.35625,
+        0.15
+      ],
+      "swatch": "#deb15b",
+      "rotationX": -1.5707963267948966,
+      "byHead": {
+        "braid": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "low-pony": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "swept-lob": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "soft-curls": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "messy-chignon": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "double-braid": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "half-up": {
+          "model": "models/wardrobe/headwear-crown-circlet.glb",
+          "translation": [
+            -0.2125,
+            1.35625,
+            0.1625
+          ]
+        },
+        "bun": {
+          "model": "models/wardrobe/headwear-crown-updo.glb",
+          "translation": [
+            -0.1625,
+            1.40625,
+            0.1625
+          ]
+        },
+        "space-buns": {
+          "model": "models/wardrobe/headwear-crown-updo.glb",
+          "translation": [
+            -0.1625,
+            1.40625,
+            0.1625
+          ]
+        },
+        "high-pony": {
+          "model": "models/wardrobe/headwear-crown-updo.glb",
+          "translation": [
+            -0.1625,
+            1.40625,
+            0.1625
+          ]
+        }
+      }
     }
   ]
 }

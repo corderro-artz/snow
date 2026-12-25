@@ -73,6 +73,90 @@
             </button>
           </div>
           <div id="globe-settings">
+            <div class="section movement">
+              <span class="field-title" id="float-title">Figure movement</span>
+              <div
+                class="float-choice"
+                role="group"
+                aria-labelledby="float-title"
+              >
+                <button
+                  type="button"
+                  id="float-free"
+                  data-float-mode="free"
+                  aria-pressed="true"
+                >
+                  Free float
+                </button>
+                <button
+                  type="button"
+                  id="float-center"
+                  data-float-mode="center"
+                  aria-pressed="false"
+                >
+                  Center orbit
+                </button>
+              </div>
+              <small class="float-explainer" id="float-explainer"
+                >Roam freely, then gently drift home after a few still
+                seconds.</small
+              >
+              <details class="motion-tuning" id="motion-tuning">
+                <summary>Motion sensitivity</summary>
+                <small
+                  >0% disables that input response. 100% is natural; 200% is
+                  stronger.</small
+                >
+                <label class="range" for="response-tilt"
+                  ><span
+                    >Tilt / gravity
+                    <output id="response-tilt-value">100%</output></span
+                  ><input
+                    id="response-tilt"
+                    type="range"
+                    min="0"
+                    max="200"
+                    step="5"
+                    value="100"
+                /></label>
+                <label class="range" for="response-shake"
+                  ><span
+                    >Shake / stir
+                    <output id="response-shake-value">100%</output></span
+                  ><input
+                    id="response-shake"
+                    type="range"
+                    min="0"
+                    max="200"
+                    step="5"
+                    value="100"
+                /></label>
+                <label class="range" for="response-drag"
+                  ><span
+                    >Mouse / touch drag
+                    <output id="response-drag-value">100%</output></span
+                  ><input
+                    id="response-drag"
+                    type="range"
+                    min="0"
+                    max="200"
+                    step="5"
+                    value="100"
+                /></label>
+                <label class="range" for="response-roll"
+                  ><span
+                    >Roll / tumble
+                    <output id="response-roll-value">100%</output></span
+                  ><input
+                    id="response-roll"
+                    type="range"
+                    min="0"
+                    max="200"
+                    step="5"
+                    value="100"
+                /></label>
+              </details>
+            </div>
             <label class="range" for="snow"
               ><span>Snow amount <output id="snow-value">600</output></span
               ><input id="snow" type="range" min="0" max="1200" step="50"
@@ -182,6 +266,10 @@
               </button>
               <button type="button" id="reset">Reset to original</button>
             </div>
+            <details id="pwa-options" class="motion-tuning" hidden>
+              <summary>Install &amp; offline</summary><small id="pwa-help">Use your browser menu to install Snowglobe. On iPhone or iPad, choose Share → Add to Home Screen.</small>
+              <button type="button" id="pwa-save">Save all looks offline</button><small id="pwa-status" role="status"></small>
+            </details>
             <p class="hint" id="hint">
               Drag to tilt. Tap the figure to change its look.
             </p>
@@ -193,6 +281,7 @@
               role="group"
               aria-label="Wardrobe category"
             ></div>
+            <div id="appearance-controls" class="appearance-controls" role="group" aria-label="Appearance"></div>
             <p id="closet-selection" class="selection"></p>
             <div id="closet-items" class="part-grid" role="group"></div>
             <div id="closet-colors"></div>
@@ -205,6 +294,7 @@
       </div>
       <p class="sr" id="status" role="status" aria-live="polite"></p>
     </main>
+    <script type="module" src="/src/register-pwa.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

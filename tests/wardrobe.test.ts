@@ -7,26 +7,36 @@ import {
   selectedParts,
   colorPairs,
   recolor,
+  wornModules,
+  moduleDyes,
   outfitKey,
 } from "../src/wardrobe";
 const c = parseCatalog(raw),
   base = normalize(c, {});
 describe("modular native wardrobe", () => {
-  it("retains the original cuts and adds twenty-four distinct native pieces without product baking", () => {
-    expect(c.tops.length).toBe(14);
-    expect(c.bottoms.length).toBe(14);
-    expect(c.heads.length).toBe(7);
+  it("retains every original slot and exposes additional garments as native modules", () => {
+    expect(c.tops.length).toBeGreaterThan(14);
+    expect(c.bottoms.length).toBeGreaterThan(14);
+    expect(c.outfits!.length).toBeGreaterThanOrEqual(8);
+    expect(c.heads.length).toBe(12);
     expect(c.shoes.length).toBe(7);
     const files = new Set(
       [
         ...c.heads,
         ...c.tops,
         ...c.bottoms,
+        ...c.outfits!,
         ...c.shoes,
         ...c.shoes.flatMap((s) => s.variants ?? []),
       ].map((x) => x.model),
     );
-    expect(files.size).toBe(45);
+    expect(files.size).toBe(
+      c.tops.length +
+        c.bottoms.length +
+        c.outfits!.length +
+        c.heads.length +
+        10,
+    );
     expect(c.shoes.find((x) => x.id === "barefoot")?.variants?.length).toBe(4);
   });
   it("defaults corrupt slots independently without losing the rest", () => {
@@ -57,6 +67,69 @@ describe("modular native wardrobe", () => {
     const o = randomOutfit(c, base, () => 0);
     expect(outfitKey(o)).not.toBe(outfitKey(base));
     expect(Object.keys(selectedParts(c, o)).length).toBe(4);
+  });
+  it("turns streaks off without losing the saved hue, including legacy match-base saves", () => {
+    const off = normalize(c, {
+      ...base,
+      streak: "rose",
+      streakEnabled: false,
+      tattoos: false,
+    });
+    const legacy = normalize(c, {
+      ...off,
+      streak: "none",
+      streakEnabled: undefined,
+    });
+    expect(legacy.streakEnabled).toBe(false);
+    expect(legacy.streak).toBe("champagne");
+    expect(
+      normalize(c, { ...base, streak: "ice", streakEnabled: undefined })
+        .streakEnabled,
+    ).toBe(true);
+    expect(colorPairs(c, off)).toEqual(colorPairs(c, legacy));
+    expect(colorPairs(c, { ...off, streakEnabled: true })).not.toEqual(
+      colorPairs(c, off),
+    );
+    expect(randomOutfit(c, off, () => 0.99)).toMatchObject({
+      streak: "rose",
+      streakEnabled: false,
+      tattoos: false,
+    });
+    expect(randomOutfit(c, off, () => 0)).toMatchObject({
+      streakEnabled: true,
+      tattoos: false,
+    });
+  });
+  it("wears one whole garment instead of separates and keeps heads, glasses and shoes independent", () => {
+    const one = normalize(c, {
+      ...base,
+      top: "rust-hoodie",
+      bottom: "olive-cargos",
+      onePiece: c.outfits![0].id,
+      glasses: "glasses",
+      shoe: "barefoot",
+      polish: "cherry",
+    });
+    expect(wornModules(c, one).map((x) => x.key)).toEqual([
+      "head",
+      "onePiece",
+      "shoe",
+      "glasses",
+    ]);
+    expect(wornModules(c, one).find((x) => x.key === "shoe")?.part.id).toBe(
+      "cherry",
+    );
+    expect(
+      wornModules(c, normalize(c, { ...one, onePiece: "unknown" })).map(
+        (x) => x.part.id,
+      ),
+    ).toEqual(["straight", "rust-hoodie", "olive-cargos", "cherry", "glasses"]);
+    expect(normalize(c, {})).toMatchObject({
+      top: "heart",
+      onePiece: "none",
+      streakEnabled: true,
+      tattoos: true,
+    });
   });
   it("changes only exact opaque pigment matches, without reprocessing replaced pigments", () => {
     const data = new Uint8ClampedArray([
@@ -96,4 +169,25 @@ it("frames a complete figure above or beside the open picker, without changing t
     expect(cy + ph / 2).toBeLessThan(h);
     expect(x < 20 ? cy + ph / 2 < y : cx + pw / 2 < x).toBe(true);
   }
+});
+
+it("routes lip and nail pigments only to their actual modules, separately from hair, toes and ink", () => {
+  const o = normalize(c, {
+    ...base,
+    lips: "cherry",
+    nails: "cherry",
+    polish: "ink",
+    tattoos: false,
+    streakEnabled: false,
+  });
+  const lip = c.cosmetics!.lips.source[0],
+    nail = c.cosmetics!.nails.source[0];
+  expect(moduleDyes(c, o, "head").map((x) => x[0])).toContain(lip);
+  for (const k of ["top", "onePiece"])
+    expect(moduleDyes(c, o, k).map((x) => x[0])).toContain(nail);
+  expect(moduleDyes(c, o, "bottom")).toEqual(c.tattooCleanup);
+  expect(moduleDyes(c, o, "shoe")).toEqual([]);
+  expect(moduleDyes(c, o, "glasses")).toEqual([]);
+  expect(moduleDyes(c, o, "head").map((x) => x[0])).not.toContain(nail);
+  expect(moduleDyes(c, o, "top").map((x) => x[0])).not.toContain(lip);
 });

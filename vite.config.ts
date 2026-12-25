@@ -1,3 +1,4 @@
+import { installableGlobe } from "./tools/pwa.mjs";
 import { defineConfig } from "vite";
 import { publicAssets } from "./tools/public-assets.mjs";
 export default defineConfig({
@@ -31,6 +32,7 @@ export default defineConfig({
         );
       },
     },
+    installableGlobe(),
   ],
   build: { target: "es2022", chunkSizeWarningLimit: 850 },
 });

@@ -1,4 +1,4 @@
-// Public wardrobe data only. The four required slots are always assembled together.
+// Public wardrobe data only. Wear one full-body piece or two separates, never both.
 export type Part = {
   id: string;
   label: string;
@@ -6,6 +6,10 @@ export type Part = {
   translation: [number, number, number];
   swatch?: string;
   tile?: number;
+};
+export type Hat = Part & {
+  rotationX?: number;
+  byHead?: Record<string, Pick<Part, "model" | "translation">>;
 };
 export type Shoe = Part & { variants?: Part[] };
 export type Tone = {
@@ -23,18 +27,28 @@ export type Catalog = {
   bottoms: Part[];
   shoes: Shoe[];
   accessories?: Part[];
+  outfits?: Part[];
+  headwear?: Hat[];
+  cosmetics?: { lips: Ramp; nails: Ramp };
+  tattooCleanup?: [string, string][];
   hairColors: { base: Ramp; streak: Ramp };
   tiles?: { file: string; columns: number; rows: number };
 };
 export type Outfit = {
   head: string;
   glasses: string;
+  hat: string;
   top: string;
   bottom: string;
   shoe: string;
   base: string;
   streak: string;
   polish: string;
+  onePiece: string;
+  streakEnabled: boolean;
+  tattoos: boolean;
+  lips: string;
+  nails: string;
 };
 export const OUTFIT_KEY = "snowglobe.wardrobe.v1";
 export const partSlots = ["head", "top", "bottom", "shoe"] as const;
@@ -141,6 +155,51 @@ export function parseCatalog(value: unknown): Catalog {
     })),
     hairColors: { base: ramp(p.base), streak: ramp(p.streak, true) },
   };
+  if (result.hairColors.streak.options.every((t) => t.sameAsBase))
+    throw Error("Missing streak colors");
+  if (c.cosmetics) {
+    const v = obj(c.cosmetics);
+    result.cosmetics = { lips: ramp(v.lips), nails: ramp(v.nails) };
+  }
+  if (c.headwear)
+    result.headwear = rows(c.headwear, (row) => {
+      const hat: Hat = part(row),
+        raw = obj(row).byHead,
+        turn = obj(row).rotationX;
+      if (turn !== undefined) {
+        if (turn !== 0 && turn !== -Math.PI / 2)
+          throw Error("Unsupported hat orientation");
+        hat.rotationX = turn;
+      }
+      if (raw !== undefined) {
+        hat.byHead = {};
+        for (const [id, fit] of Object.entries(obj(raw))) {
+          if (!result.heads.some((h) => h.id === id))
+            throw Error("Unknown headwear fitting");
+          const { model, translation } = part({
+            ...obj(fit),
+            id: hat.id,
+            label: hat.label,
+          });
+          hat.byHead[id] = { model, translation };
+        }
+      }
+      return hat;
+    });
+  if (c.outfits) result.outfits = rows(c.outfits, part);
+  if (c.tattooCleanup !== undefined) {
+    if (
+      !Array.isArray(c.tattooCleanup) ||
+      c.tattooCleanup.length > 32 ||
+      !c.tattooCleanup.every(
+        (p) => Array.isArray(p) && p.length === 2 && p.every(hex),
+      ) ||
+      new Set(c.tattooCleanup.map((p) => p[0].toLowerCase())).size !==
+        c.tattooCleanup.length
+    )
+      throw Error("Invalid skin pigments");
+    result.tattooCleanup = c.tattooCleanup;
+  }
   if (c.accessories) result.accessories = rows(c.accessories, part);
   if (c.tiles) {
     const t = obj(c.tiles);
@@ -178,6 +237,7 @@ export function normalize(c: Catalog, v: unknown): Outfit {
   const options = c.shoes.find((s) => s.variants?.length)?.variants;
   return {
     head: pick(c.heads, o.head).id,
+    hat: c.headwear?.find((h) => h.id === o.hat)?.id ?? "none",
     glasses: c.accessories?.some((a) => a.id === o.glasses)
       ? o.glasses!
       : "none",
@@ -185,7 +245,24 @@ export function normalize(c: Catalog, v: unknown): Outfit {
     bottom: pick(c.bottoms, o.bottom).id,
     shoe: s.id,
     base: pick(c.hairColors.base.options, o.base).id,
-    streak: pick(c.hairColors.streak.options, o.streak).id,
+    // Older saves used a "Match base" color as an off switch.
+    streak: pick(
+      c.hairColors.streak.options.filter((v) => !v.sameAsBase),
+      o.streak,
+    ).id,
+    streakEnabled:
+      typeof o.streakEnabled === "boolean"
+        ? o.streakEnabled
+        : !c.hairColors.streak.options.find((v) => v.id === o.streak)
+            ?.sameAsBase,
+    lips: c.cosmetics
+      ? pick(c.cosmetics.lips.options, o.lips ?? "original").id
+      : "original",
+    nails: c.cosmetics
+      ? pick(c.cosmetics.nails.options, o.nails ?? "natural").id
+      : "natural",
+    tattoos: typeof o.tattoos === "boolean" ? o.tattoos : true,
+    onePiece: c.outfits?.find((v) => v.id === o.onePiece)?.id ?? "none",
     polish: options ? pick(options, o.polish).id : "",
   };
 }
@@ -198,6 +275,30 @@ export function selectedParts(c: Catalog, o: Outfit): Record<Slot, Part> {
     shoe: s.variants?.length ? pick(s.variants, o.polish) : s,
   };
 }
+export function wornModules(
+  c: Catalog,
+  o: Outfit,
+): { key: string; part: Part; rotationX?: number }[] {
+  const parts = selectedParts(c, o);
+  const one = c.outfits?.find((p) => p.id === o.onePiece);
+  const look: { key: string; part: Part; rotationX?: number }[] = one
+    ? [
+        { key: "head", part: parts.head },
+        { key: "onePiece", part: one },
+        { key: "shoe", part: parts.shoe },
+      ]
+    : partSlots.map((key) => ({ key: String(key), part: parts[key] }));
+  const glasses = c.accessories?.find((a) => a.id === o.glasses);
+  const hat = c.headwear?.find((h) => h.id === o.hat);
+  if (hat)
+    look.push({
+      key: "hat",
+      part: { ...hat, ...hat.byHead?.[o.head] },
+      rotationX: hat.rotationX,
+    });
+  if (glasses) look.push({ key: "glasses", part: glasses });
+  return look;
+}
 export function outfitKey(o: Outfit) {
   return [
     o.head,
@@ -207,6 +308,12 @@ export function outfitKey(o: Outfit) {
     o.base,
     o.streak,
     o.polish,
+    ...(o.onePiece !== "none" ? ["one:" + o.onePiece] : []),
+    ...(!o.streakEnabled ? ["solid-hair"] : []),
+    ...(o.lips !== "original" ? ["lips:" + o.lips] : []),
+    ...(o.nails !== "natural" ? ["nails:" + o.nails] : []),
+    ...(!o.tattoos ? ["no-ink"] : []),
+    ...(o.hat !== "none" ? ["hat:" + o.hat] : []),
     ...(o.glasses && o.glasses !== "none" ? [o.glasses] : []),
   ].join("|");
 }
@@ -218,15 +325,24 @@ export function randomOutfit(
   const sample = <T extends { id: string }>(a: T[]) =>
     a[Math.min(a.length - 1, Math.floor(rng() * a.length))].id;
   const shoe = pick(c.shoes, sample(c.shoes));
+  const streakEnabled = rng() < 0.5;
   const o: Outfit = {
     head: sample(c.heads),
+    hat: c.headwear?.length && rng() < 0.26 ? sample(c.headwear) : "none",
     glasses:
       c.accessories?.length && rng() < 0.5 ? sample(c.accessories) : "none",
     top: sample(c.tops),
     bottom: sample(c.bottoms),
     shoe: shoe.id,
     base: sample(c.hairColors.base.options),
-    streak: sample(c.hairColors.streak.options),
+    streak: streakEnabled
+      ? sample(c.hairColors.streak.options.filter((t) => !t.sameAsBase))
+      : previous.streak,
+    streakEnabled,
+    tattoos: previous.tattoos,
+    lips: previous.lips,
+    nails: previous.nails,
+    onePiece: c.outfits?.length && rng() < 0.4 ? sample(c.outfits) : "none",
     polish: shoe.variants ? sample(shoe.variants) : previous.polish,
   };
   if (outfitKey(o) === outfitKey(previous)) {
@@ -259,13 +375,39 @@ export function colorPairs(c: Catalog, o: Outfit): [string, string][] {
     s = c.hairColors.streak;
   const bc = pick(b.options, o.base),
     sc = pick(s.options, o.streak);
-  const accent = sc.sameAsBase
-    ? s.source.map((_, i) => bc.colors[Math.min(i + 1, bc.colors.length - 1)])
-    : sc.colors;
+  const accent =
+    !o.streakEnabled || sc.sameAsBase
+      ? s.source.map((_, i) => bc.colors[Math.min(i + 1, bc.colors.length - 1)])
+      : sc.colors;
   return [
     ...b.source.map((v, i) => [v, bc.colors[i]] as [string, string]),
     ...s.source.map((v, i) => [v, accent[i]] as [string, string]),
   ].filter(([a, b]) => a.toLowerCase() !== b.toLowerCase());
+}
+export function pigmentPairs(
+  r: Ramp | undefined,
+  id: string,
+): [string, string][] {
+  if (!r) return [];
+  const tone = pick(r.options, id);
+  return r.source
+    .map((a, i) => [a, tone.colors[i]] as [string, string])
+    .filter(([a, b]) => a.toLowerCase() !== b.toLowerCase());
+}
+export function moduleDyes(
+  c: Catalog,
+  o: Outfit,
+  slot: string,
+): [string, string][] {
+  if (slot === "head")
+    return [...colorPairs(c, o), ...pigmentPairs(c.cosmetics?.lips, o.lips)];
+  const hasHands = slot === "top" || slot === "onePiece";
+  return [
+    ...(!o.tattoos && (hasHands || slot === "bottom")
+      ? (c.tattooCleanup ?? [])
+      : []),
+    ...(hasHands ? pigmentPairs(c.cosmetics?.nails, o.nails) : []),
+  ];
 }
 export function recolor(rgba: Uint8ClampedArray, pairs: [string, string][]) {
   const map = new Map(
