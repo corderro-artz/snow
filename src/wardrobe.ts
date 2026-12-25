@@ -233,7 +233,13 @@ function pick<T extends { id: string }>(arr: T[], id: unknown): T {
 }
 export function normalize(c: Catalog, v: unknown): Outfit {
   const o: Partial<Outfit> = v && typeof v === "object" ? v : {};
-  const s = pick(c.shoes, o.shoe);
+  // A first visit/reset or unknown legacy ID should pick the court sneakers, regardless of catalog order.
+  // Never silently replace a deliberate barefoot choice (including saved nail polish).
+  const s =
+    c.shoes.find((shoe) => shoe.id === o.shoe) ??
+    c.shoes.find((shoe) => shoe.id === "court-sneaker") ??
+    c.shoes.find((shoe) => !shoe.variants?.length) ??
+    c.shoes[0];
   const options = c.shoes.find((s) => s.variants?.length)?.variants;
   return {
     head: pick(c.heads, o.head).id,

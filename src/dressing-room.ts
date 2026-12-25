@@ -4,6 +4,7 @@ import {
   selectedParts,
   type Catalog,
   type Outfit,
+  type Part,
   type Slot,
 } from "./wardrobe";
 type Tab = Slot | "onePiece" | "details";
@@ -90,6 +91,29 @@ export function dressingRoom(
     b.prepend(knob);
     switches.append(b);
   }
+  function tile(item: Pick<Part, "tile" | "swatch">) {
+    const thumb = document.createElement("i");
+    thumb.setAttribute("aria-hidden", "true");
+    thumb.className = "part-tile";
+    if (c.tiles && item.tile !== undefined) {
+      thumb.dataset.tile = String(item.tile);
+      const n = item.tile,
+        cols = c.tiles.columns,
+        rows = c.tiles.rows;
+      thumb.style.backgroundImage =
+        'url("' + new URL(c.tiles.file, document.baseURI).href + '")';
+      thumb.style.backgroundSize = cols * 100 + "% " + rows * 100 + "%";
+      thumb.style.backgroundPosition =
+        (cols === 1 ? 0 : (100 * (n % cols)) / (cols - 1)) +
+        "% " +
+        (rows === 1 ? 0 : (100 * Math.floor(n / cols)) / (rows - 1)) +
+        "%";
+    } else {
+      thumb.classList.add("fallback-chip");
+      thumb.style.backgroundColor = item.swatch ?? "#6b8890";
+    }
+    return thumb;
+  }
   function draw() {
     const focused = (document.activeElement as HTMLElement)?.dataset.choice;
     switches.replaceChildren();
@@ -132,26 +156,7 @@ export function dressingRoom(
             (!(slot === "top" || slot === "bottom") || !inOnePiece),
         ),
       );
-      const thumb = document.createElement("i");
-      thumb.setAttribute("aria-hidden", "true");
-      thumb.className = "part-tile";
-      if (c.tiles && item.tile !== undefined) {
-        const n = item.tile,
-          cols = c.tiles.columns,
-          rows = c.tiles.rows;
-        thumb.style.backgroundImage =
-          'url("' + new URL(c.tiles.file, document.baseURI).href + '")';
-        thumb.style.backgroundSize = cols * 100 + "% " + rows * 100 + "%";
-        thumb.style.backgroundPosition =
-          (cols === 1 ? 0 : (100 * (n % cols)) / (cols - 1)) +
-          "% " +
-          (rows === 1 ? 0 : (100 * Math.floor(n / cols)) / (rows - 1)) +
-          "%";
-      } else {
-        thumb.classList.add("fallback-chip");
-        thumb.style.backgroundColor = item.swatch ?? "#6b8890";
-      }
-      b.prepend(thumb);
+      b.prepend(tile(item));
       group.append(b);
     }
     if (slot === "details" && c.headwear?.length) {
@@ -169,6 +174,10 @@ export function dressingRoom(
           choose({ hat: opt.id }),
         );
         b.dataset.choice = "hat-" + opt.id;
+        if ("tile" in opt && opt.tile !== undefined) {
+          b.classList.add("accessory-tile");
+          b.prepend(tile(opt));
+        }
         b.setAttribute("aria-pressed", String(state.hat === opt.id));
         picks.append(b);
       }
@@ -205,6 +214,10 @@ export function dressingRoom(
             choose({ glasses: opt.id }),
           );
           b.dataset.choice = "glasses-" + opt.id;
+          if ("tile" in opt && opt.tile !== undefined) {
+            b.classList.add("accessory-tile");
+            b.prepend(tile(opt));
+          }
           b.setAttribute("aria-pressed", String(state.glasses === opt.id));
           picks.append(b);
         }
