@@ -6,6 +6,8 @@ export default defineConfig({
   timeout: 35000,
   reporter: "list",
   use: {
+    // Most tests deliberately mock network faults; the PWA suite tests real workers.
+    serviceWorkers: "block",
     baseURL: "http://127.0.0.1:49771/snow/",
     headless: true,
     channel: process.platform === "win32" ? "msedge" : undefined,

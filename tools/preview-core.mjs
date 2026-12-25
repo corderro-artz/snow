@@ -1,3 +1,4 @@
+import { installFiles } from "./pwa-files.mjs";
 import { wardrobeAssets } from "./wardrobe-assets.mjs";
 import http from "node:http";
 import path from "node:path";
@@ -5,6 +6,7 @@ import { readFile, lstat, realpath } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 const defaultRoot = fileURLToPath(new URL("../dist/", import.meta.url));
 const types = {
+  ".webmanifest": "application/manifest+json",
   ".html": "text/html",
   ".js": "text/javascript",
   ".json": "application/json",
@@ -20,6 +22,7 @@ export async function approvedPaths(root = defaultRoot) {
     ),
     html = await readFile(path.join(root, "index.html"), "utf8");
   const names = new Set([
+    ...installFiles,
     "index.html",
     "keepsake.json",
     "snowflake.svg",

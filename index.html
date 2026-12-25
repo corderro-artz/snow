@@ -266,6 +266,10 @@
               </button>
               <button type="button" id="reset">Reset to original</button>
             </div>
+            <details id="pwa-options" class="motion-tuning" hidden>
+              <summary>Install &amp; offline</summary><small id="pwa-help">Use your browser menu to install Snowglobe. On iPhone or iPad, choose Share → Add to Home Screen.</small>
+              <button type="button" id="pwa-save">Save all looks offline</button><small id="pwa-status" role="status"></small>
+            </details>
             <p class="hint" id="hint">
               Drag to tilt. Tap the figure to change its look.
             </p>
@@ -290,6 +294,7 @@
       </div>
       <p class="sr" id="status" role="status" aria-live="polite"></p>
     </main>
+    <script type="module" src="/src/register-pwa.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -61,3 +61,9 @@ The Vite build copies the declared models and public ornaments, not an entire so
 ## Structure
 
 `src/physics.ts` deterministic fixed-step dynamics and frame conversion; `src/motion.ts` sensor permissions, fallbacks, shake detection; `src/scene.ts` voxel/particle instancing, GLB lifetime, frame budget and foliage; `src/main.ts` input/state/accessible settings; `src/preferences.ts` validated browser-only preferences; `tools/public-assets.mjs` release asset allowlist; `tools/preview-core.mjs` dist-only server.
+
+## Install & offline
+
+Open the HTTPS Snowglobe link in Safari (iPhone/iPad: **Share → Add to Home Screen**, select **Open as Web App** if offered) or an install-capable Android/desktop browser (browser menu → **Install**). There is no account or app store. Use **Globe → Install & offline** to see readiness: the original look and previously worn pieces work offline on this device after the first online visit. Choose **Save all looks offline** before disconnecting to make every outfit available. Device storage limits or clearing site data can remove downloaded files.
+
+The worker, manifest, cache names and paths are scoped to this project. Versioned, integrity-checked resources stay together; after a release, close all open Snowglobe windows and reopen to switch to the prepared update. Save the full offline wardrobe again after an update if needed. Sensor permissions still depend on the browser/device, even after installation. Secure HTTPS (or same-device localhost) is required; a plain LAN-IP preview is not installable.
