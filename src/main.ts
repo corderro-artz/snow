@@ -1,4 +1,6 @@
 import "./wardrobe.css";
+import "./goodies.css";
+import { goodieBox, loadGoodies, writeGoodies } from "./goodies";
 import "./style.css";
 import { loadConfig } from "./config";
 import {
@@ -29,7 +31,7 @@ const canvas = $<HTMLCanvasElement>("#scene"),
   hint = $("#hint"),
   status = $("#status"),
   motionBtn = $<HTMLButtonElement>("#motion"),
-  toggle = $<HTMLButtonElement>("#settings-toggle"),
+  motionOptOut = $<HTMLButtonElement>("#motion-opt-out"),
   panel = $("#settings-panel");
 const config = await loadConfig();
 const catalog = await loadWardrobe(config.wardrobe);
@@ -38,6 +40,7 @@ let desired: Outfit | null = catalog ? getOutfit(catalog) : null,
   changeId = 0,
   loading = false;
 let closet: ReturnType<typeof dressingRoom> | undefined;
+let box: ReturnType<typeof goodieBox> | undefined;
 const picked = (patch: Partial<Outfit>) => {
   if (!catalog || !desired || !view) return;
   desired = normalize(catalog, { ...desired, ...patch });
@@ -67,7 +70,7 @@ async function dress() {
       } catch {
         if (id === changeId) {
           const message =
-            "That look couldn’t load. Your previous outfit is unchanged.";
+            "That look couldnâ€™t load. Your previous outfit is unchanged.";
           if (lastWorn) {
             desired = lastWorn;
             closet?.update(lastWorn, false, message);
@@ -121,41 +124,79 @@ function setHint(msg: string) {
   hint.textContent = msg;
   status.textContent = msg;
 }
+const menuSections = {
+  globe: {
+    id: "globe-settings",
+    trigger: "settings-toggle",
+    title: "Settings",
+  },
+  wardrobe: { id: "closet", trigger: "wardrobe-toggle", title: "Wardrobe" },
+  goodies: {
+    id: "goodies",
+    trigger: "goodies-toggle",
+    title: "Box of goodies",
+  },
+} as const;
+type Menu = keyof typeof menuSections;
+const menus = Object.keys(menuSections) as Menu[];
+const menuTrigger = (key: Menu) =>
+  $<HTMLButtonElement>("#" + menuSections[key].trigger);
+let activeMenu: Menu | null = null;
 function syncFitting() {
   view?.setFittingPanel(
-    !panel.hidden && panel.dataset.mode === "wardrobe"
-      ? panel.getBoundingClientRect()
-      : null,
+    activeMenu && !panel.hidden ? panel.getBoundingClientRect() : null,
+    activeMenu === "wardrobe",
   );
 }
 const fittingObserver = new ResizeObserver(syncFitting);
 fittingObserver.observe(panel);
 window.addEventListener("resize", syncFitting);
-function menu(open: boolean, focus = false) {
-  if (open === !panel.hidden) return;
-  panel.hidden = !open;
-  syncFitting();
-  toggle.setAttribute("aria-expanded", String(open));
-  if (open && focus) {
-    if (closet) closet.focus();
-    else $("#snow").focus({ preventScroll: true });
+function menu(mode: Menu | null, focus = false) {
+  const previous = activeMenu;
+  if (mode && menuTrigger(mode).disabled) return;
+  if (mode === previous) return;
+  activeMenu = mode;
+  for (const key of menus) {
+    $("#" + menuSections[key].id).hidden = key !== mode;
+    menuTrigger(key).setAttribute("aria-expanded", String(key === mode));
   }
-  if (!open && focus) toggle.focus({ preventScroll: true });
+  panel.hidden = mode === null;
+  if (mode) {
+    panel.dataset.mode = mode;
+    $("#panel-title").textContent = menuSections[mode].title;
+    $("#settings-close").setAttribute(
+      "aria-label",
+      "Close " + menuSections[mode].title.toLowerCase(),
+    );
+    panel.scrollTop = 0;
+  }
+  syncFitting();
+  if (mode && focus) $("#settings-close").focus({ preventScroll: true });
+  if (!mode && previous && focus)
+    menuTrigger(previous).focus({ preventScroll: true });
 }
-toggle.addEventListener("click", () => menu(!!panel.hidden, true));
-$("#settings-close").addEventListener("click", () => menu(false, true));
+for (const key of menus)
+  menuTrigger(key).addEventListener("click", () =>
+    menu(activeMenu === key ? null : key, true),
+  );
+for (const key of menus) $("#" + menuSections[key].id).hidden = true;
+$("#settings-close").addEventListener("click", () => menu(null, true));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !panel.hidden) {
+  if (e.key === "Escape" && activeMenu) {
     e.preventDefault();
-    menu(false, true);
+    menu(null, true);
   }
 });
 document.addEventListener(
   "pointerdown",
   (e) => {
-    if (!panel.hidden && !$(".settings").contains(e.target as Node)) {
+    if (activeMenu && !$(".settings").contains(e.target as Node)) {
       const restore = panel.contains(document.activeElement);
-      menu(false, restore);
+      menu(null, restore);
+      // Consume the dismissing gesture rather than tapping a different item
+      // as its preview is restored to the full scene.
+      e.preventDefault();
+      e.stopPropagation();
     }
   },
   true,
@@ -265,13 +306,23 @@ $("#free-roll").addEventListener("click", () =>
 );
 $("#reset").addEventListener("click", () => {
   apply({ ...defaults });
+  reduce();
+  if (box) box.reset();
+  else writeGoodies([]);
   if (catalog && desired) picked(normalize(catalog, null));
   setHint("Original look and settings restored.");
 });
+let releaseSensors = () => {};
 function still() {
+  motionOptOut.hidden = true;
+  releaseSensors();
   view?.dispose();
   view = undefined;
   closet?.disable();
+  if (activeMenu !== "globe") menu(activeMenu ? "globe" : null);
+  menuTrigger("wardrobe").disabled = true;
+  box?.disable();
+  menuTrigger("goodies").disabled = true;
   root.dataset.render = "still";
   if (!$("#globe .still-art")) {
     const img = document.createElement("img");
@@ -316,20 +367,33 @@ const motion = startMotion(
   },
   (state) => {
     root.dataset.motion = state;
+    motionOptOut.hidden = state !== "gesture";
     motionBtn.disabled = state === "waiting" || !view;
+    motionBtn.setAttribute(
+      "aria-pressed",
+      String(["on", "shake", "auto"].includes(state)),
+    );
+    if (state === "denied") {
+      prefs = { ...prefs, deviceMotion: false };
+      savePreferences(prefs);
+    }
     motionBtn.textContent =
       state === "on"
         ? "Tilt on"
-        : state === "shake"
-          ? "Shake on"
-          : state === "waiting"
-            ? "Checking…"
-            : "Enable tilt";
+        : state === "auto"
+          ? "Auto tilt on"
+          : state === "shake"
+            ? "Shake on"
+            : state === "waiting"
+              ? "Checkingâ€¦"
+              : "Enable tilt";
     const msg = (
       {
         on: "Tilt to drift. Shake gently to stir.",
+        auto: "Tilt responds automatically when your device sends motion. You can also drag.",
+        gesture: "Tap the globe to allow motion. You can always drag instead.",
         shake: "Shake to stir; drag to tilt.",
-        waiting: "Waiting for a motion reading…",
+        waiting: "Waiting for a motion readingâ€¦",
         denied: "Motion was not enabled. Drag to tilt instead.",
         insecure: "Motion needs HTTPS. Drag to tilt instead.",
         unavailable: "No tilt sensor found. Drag to tilt instead.",
@@ -340,24 +404,37 @@ const motion = startMotion(
   },
   () => prefs.response.shake / 100,
 );
+releaseSensors = motion.stop;
 function reduce() {
   if (!view) return;
+  motionOptOut.hidden = true;
+  motion.stop();
+  lastSensor = sensorDefault();
+  view.sim.setTilt(lastSensor, false);
   view.setQuiet(motionPreference.matches);
   $<HTMLButtonElement>("#free-roll").disabled = motionPreference.matches;
   if (view.sim.quiet) {
-    motion.stop();
-    lastSensor = sensorDefault();
     motionBtn.disabled = true;
     motionBtn.textContent = "Still mode";
+    motionBtn.setAttribute("aria-pressed", "false");
     root.dataset.motion = "reduced";
     $<HTMLButtonElement>("#stir").disabled = true;
     setHint("Reduced motion. Explore looks and wallpapers.");
   } else {
     motionBtn.disabled = false;
+    motionBtn.setAttribute("aria-pressed", "false");
     motionBtn.textContent = "Enable tilt";
     $<HTMLButtonElement>("#stir").disabled = false;
     root.dataset.motion = "off";
     setHint("Drag to tilt. Tap the figure to change its look.");
+    // A Windows desktop can advertise ten touch points while its primary
+    // pointer is a mouse. An iPad with a trackpad can report a Mac desktop.
+    const touchFirst =
+      matchMedia("(pointer: coarse)").matches ||
+      (navigator.maxTouchPoints > 0 &&
+        (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          navigator.platform === "MacIntel"));
+    if (touchFirst && prefs.deviceMotion) motion.arm();
   }
 }
 motionPreference.addEventListener("change", reduce);
@@ -398,21 +475,44 @@ function nextPose() {
   setHint("No other looks are available.");
 }
 if (catalog && desired && view) {
-  closet = dressingRoom(catalog, desired, picked, shuffle, syncFitting);
+  closet = dressingRoom(catalog, desired, picked, shuffle);
+  menuTrigger("wardrobe").disabled = false;
   $("#pose").textContent = "Shuffle outfit";
   await dress();
-} else await show(0);
+} else {
+  menuTrigger("wardrobe").disabled = true;
+  await show(0);
+}
 root.dataset.ready = "true";
+async function initGoodies() {
+  const items = await loadGoodies(config.goodies);
+  if (!view || !items.length) return;
+  box = goodieBox(items, view);
+  menuTrigger("goodies").disabled = false;
+}
+void initGoodies();
+function switchMotionOff() {
+  if (!view || view.sim.quiet) return;
+  prefs = { ...prefs, deviceMotion: false };
+  savePreferences(prefs);
+  motion.stop();
+  lastSensor = sensorDefault();
+  view.sim.setTilt(lastSensor, false);
+  motionBtn.setAttribute("aria-pressed", "false");
+  motionBtn.textContent = "Enable tilt";
+  motionOptOut.hidden = true;
+  root.dataset.motion = "off";
+  setHint("Drag to tilt. Tap the figure to change its look.");
+}
+motionOptOut.addEventListener("click", switchMotionOff);
 motionBtn.addEventListener("click", () => {
   if (!view || view.sim.quiet) return;
-  if (motion.enabled) {
-    motion.stop();
-    lastSensor = sensorDefault();
-    view.sim.setTilt(lastSensor, false);
-    motionBtn.textContent = "Enable tilt";
-    root.dataset.motion = "off";
-    setHint("Drag to tilt. Tap the figure to change its look.");
-  } else void motion.enable();
+  if (motion.enabled && root.dataset.motion !== "gesture") switchMotionOff();
+  else {
+    prefs = { ...prefs, deviceMotion: true };
+    savePreferences(prefs);
+    void motion.enable();
+  }
 });
 $("#pose").addEventListener("click", () => (closet ? shuffle() : nextPose()));
 $("#stir").addEventListener("click", () => {
@@ -469,11 +569,30 @@ canvas.addEventListener("pointerup", (e) => {
   if (!drag || drag.id !== e.pointerId || !view) return;
   const was = drag;
   drag = null;
+  // Touch pointerup, unlike touch pointerdown, carries user activation.
+  // Consume this one tap rather than shuffling Ashley behind a permission sheet.
+  if (
+    e.isTrusted &&
+    e.pointerType !== "mouse" &&
+    !view.sim.quiet &&
+    motion.needsGesture
+  ) {
+    if (was.far) restoreTilt();
+    void motion.enable();
+    return;
+  }
   if (was.far) {
     restoreTilt();
     return;
   }
-  if (view.hits(e.clientX, e.clientY)) {
+  const target = view.hitTarget(e.clientX, e.clientY);
+  if (target && target !== "figure") {
+    root.dataset.lastGoodie = target;
+    if (!view.sim.quiet)
+      view.sim.goodies.nudge(target, 0, 0, prefs.response.drag / 100);
+    return;
+  }
+  if (target === "figure") {
     if (closet) shuffle();
     else nextPose();
   }
@@ -491,6 +610,7 @@ window.addEventListener("pagehide", (e) => {
     fittingObserver.disconnect();
     window.removeEventListener("resize", syncFitting);
     motion.stop();
+    box?.disable();
     view?.dispose();
   }
 });

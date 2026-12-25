@@ -1,9 +1,10 @@
 import * as T from "three";
 import { fittingFrame } from "./fitting-frame";
-import { EnsembleLibrary, type Ensemble } from "./ensemble";
+import type { Goodie, GoodieId } from "./goodies";
+import { EnsembleLibrary, disposeModel, type Ensemble } from "./ensemble";
 import type { Catalog, Outfit } from "./wardrobe";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { GlobeSim, clamp, MAX_FLAKES } from "./physics";
+import { GlobeSim, clamp, DEFAULT_FLAKES, MAX_FLAKES } from "./physics";
 import { type Preferences, snowColors } from "./preferences";
 import type { State } from "./config";
 const rand = (seed: number) => () => {
@@ -17,6 +18,8 @@ export class GlobeView {
   private scene = new T.Scene();
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
   private hero = new T.Group();
+  private props = new Map<GoodieId, T.Group>();
+  private propSources = new Map<GoodieId, Promise<T.Object3D>>();
   private forest = new T.Group();
   private layer: T.InstancedMesh;
   private glitter: T.InstancedMesh;
@@ -35,15 +38,50 @@ export class GlobeView {
   private scale = 1;
   private screenRatio = 1;
   private ray = new T.Raycaster();
+  private fittingPanel: DOMRect | null = null;
+  private fittingWardrobe = false;
   private fit: ReturnType<typeof fittingFrame> = null;
-  setFittingPanel(panel: DOMRect | null) {
-    const c = this.canvas.getBoundingClientRect();
-    this.fit = panel
-      ? fittingFrame(c.width, c.height, {
-          left: panel.left - c.left,
-          top: panel.top - c.top,
-        })
-      : null;
+  private quietFit: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null = null;
+  private updateFitting() {
+    const panel = this.fittingPanel,
+      c = this.canvas.getBoundingClientRect();
+    this.fit =
+      panel && this.fittingWardrobe
+        ? fittingFrame(c.width, c.height, {
+            left: panel.left - c.left,
+            top: panel.top - c.top,
+          })
+        : null;
+    this.quietFit = null;
+    // Quiet objects cannot drift out of the way of controls. Fit the entire
+    // chamber display into the uncovered area without changing simulation.
+    if (panel && !this.fittingWardrobe && c.width && c.height) {
+      const left = panel.left - c.left,
+        top = panel.top - c.top;
+      const sheet = left < c.width * 0.2 && top > c.height * 0.22;
+      const areaW = sheet ? c.width : left;
+      // Leave room for the three top controls in the portrait sheet.
+      const inset = sheet ? 65 : 0;
+      const areaH = sheet ? top - inset : c.height;
+      if (areaW > 48 && areaH > 60) {
+        this.quietFit = {
+          x: (areaW - c.width) / c.height,
+          y: 1 - (areaH + 2 * inset) / c.height,
+          width: (1.88 * areaW) / c.height,
+          height: (1.88 * areaH) / c.height,
+        };
+      }
+    }
+  }
+  setFittingPanel(panel: DOMRect | null, wardrobe = true) {
+    this.fittingPanel = panel;
+    this.fittingWardrobe = wardrobe;
+    this.updateFitting();
     if (this.running) this.paint();
   }
   private glow: T.Sprite;
@@ -60,6 +98,7 @@ export class GlobeView {
       antialias: true,
       powerPreference: "low-power",
     });
+    this.updateGoodieList();
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
@@ -74,7 +113,7 @@ export class GlobeView {
     const rim = new T.DirectionalLight(0xc5e6e5, 0.78);
     rim.position.set(4, 2, -4);
     this.scene.add(rim);
-    this.sim = new GlobeSim(600, rand(73625));
+    this.sim = new GlobeSim(DEFAULT_FLAKES, rand(73625));
     this.sim.quiet = quiet;
     const plane = new T.PlaneGeometry(1, 1);
     const snowmat = new T.MeshBasicMaterial({
@@ -280,8 +319,37 @@ export class GlobeView {
     this.canvas.dataset.floatPhase =
       sim.floatMode === "center" ? "center" : sim.floatPhase;
     this.canvas.dataset.rollVelocity = sim.roll.omega.length().toFixed(4);
-    if (this.fit) {
-      this.hero.position.set(this.fit.x, this.fit.y, p.z);
+    const fit = this.fit,
+      aperture = sim.quiet ? this.quietFit : null;
+    let quietFit: { x: number; y: number; scale: number } | null = null;
+    if (aperture) {
+      // Exact still poses are centered in their free area; do not shrink to
+      // fit empty space elsewhere in a very wide chamber.
+      const hx = ((sim.shape.x + 0.15 * sim.shape.z) * this.scale) / 2,
+        hy = ((sim.shape.y + 0.04 * sim.shape.z) * this.scale) / 2;
+      let left = p.x - hx,
+        right = p.x + hx,
+        bottom = p.y - hy,
+        top = p.y + hy;
+      for (const b of sim.goodies.bodies) {
+        left = Math.min(left, b.p.x - b.extent.x);
+        right = Math.max(right, b.p.x + b.extent.x);
+        bottom = Math.min(bottom, b.p.y - b.extent.y);
+        top = Math.max(top, b.p.y + b.extent.y);
+      }
+      const scale = Math.min(
+        1,
+        aperture.width / Math.max(0.01, right - left),
+        aperture.height / Math.max(0.01, top - bottom),
+      );
+      quietFit = {
+        x: aperture.x - ((left + right) * scale) / 2,
+        y: aperture.y - ((top + bottom) * scale) / 2,
+        scale,
+      };
+    }
+    if (fit) {
+      this.hero.position.set(fit.x, fit.y, p.z);
       // A crown or pom can rise beyond the unadorned head. Fit the actual
       // current native bounds above/beside the menu, not just a bare mannequin.
       const extent = Math.max(
@@ -289,8 +357,28 @@ export class GlobeView {
         sim.shape.y + Math.abs(sim.shape.z) * 0.025,
         (sim.shape.x + 0.19 * sim.shape.z) / 0.62,
       );
-      this.hero.scale.setScalar(this.fit.scale / extent);
+      this.hero.scale.setScalar(fit.scale / extent);
       this.hero.rotation.set(0.025, -0.19, 0);
+    } else if (quietFit) {
+      this.hero.position.set(
+        p.x * quietFit.scale + quietFit.x,
+        p.y * quietFit.scale + quietFit.y,
+        p.z,
+      );
+      this.hero.scale.setScalar(this.scale * quietFit.scale);
+    }
+    for (const b of sim.goodies.bodies) {
+      const obj = this.props.get(b.id);
+      if (!obj) continue;
+      obj.visible = !fit;
+      obj.position.copy(b.p);
+      obj.quaternion.copy(b.q);
+      obj.scale.setScalar(b.scale);
+      if (quietFit) {
+        obj.position.x = b.p.x * quietFit.scale + quietFit.x;
+        obj.position.y = b.p.y * quietFit.scale + quietFit.y;
+        obj.scale.multiplyScalar(quietFit.scale);
+      }
     }
     this.glow.position.copy(this.hero.position);
     this.glow.position.z -= 0.48;
@@ -327,8 +415,14 @@ export class GlobeView {
       this.canvas.dataset.snowCount = snow;
     if (this.canvas.dataset.groundCount !== settled)
       this.canvas.dataset.groundCount = settled;
-    this.layer.instanceMatrix.needsUpdate = true;
-    this.glitter.instanceMatrix.needsUpdate = true;
+    // Only transfer matrices that are drawn. The doubled cap need not double
+    // per-frame GPU uploads for existing saved or fresh default densities.
+    for (const mesh of [this.layer, this.glitter]) {
+      if (!mesh.count) continue;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
   }
   async outfit(c: Catalog, o: Outfit, valid: () => boolean) {
@@ -406,7 +500,55 @@ export class GlobeView {
     this.paint();
     return true;
   }
-  hits(x: number, y: number) {
+  async placeGoodie(item: Goodie, valid: () => boolean) {
+    let source = this.propSources.get(item.id);
+    if (!source) {
+      source = this.loader
+        .loadAsync(new URL(item.model, base).href)
+        .then((g) => g.scene);
+      this.propSources.set(item.id, source);
+    }
+    let model: T.Object3D;
+    try {
+      model = await source;
+    } catch (e) {
+      if (this.propSources.get(item.id) === source)
+        this.propSources.delete(item.id);
+      throw e;
+    }
+    if (!this.running || !valid()) return false;
+    if (this.props.has(item.id)) return true;
+    // The native export uses a centered pivot and world-unit size; verify both
+    // to keep rendered skins and collision hulls registered even on unusual poses.
+    const bbox = new T.Box3().setFromObject(model),
+      size = bbox.getSize(new T.Vector3());
+    if (item.size.some((v, i) => Math.abs(v - size.getComponent(i)) > 0.002))
+      throw Error("Goodie dimensions do not match");
+    const mesh = model.clone(true),
+      node = new T.Group();
+    mesh.position.sub(bbox.getCenter(new T.Vector3()));
+    node.add(mesh);
+    node.userData.goodie = item.id;
+    this.sim.goodies.add(item.id, size.multiplyScalar(0.5), this.screenRatio);
+    this.scene.add(node);
+    this.props.set(item.id, node);
+    this.updateGoodieList();
+    this.paint();
+    return true;
+  }
+  removeGoodie(id: GoodieId) {
+    const node = this.props.get(id);
+    if (!node) return;
+    this.scene.remove(node);
+    this.props.delete(id);
+    this.sim.goodies.remove(id);
+    this.updateGoodieList();
+    if (this.running) this.paint();
+  }
+  private updateGoodieList() {
+    this.canvas.dataset.goodies = [...this.props.keys()].sort().join(",");
+  }
+  hitTarget(x: number, y: number): GoodieId | "figure" | undefined {
     const b = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(
       new T.Vector2(
@@ -415,9 +557,18 @@ export class GlobeView {
       ),
       this.camera,
     );
-    return (
-      !!this.model && this.ray.intersectObject(this.model, true).length > 0
+    const nodes: T.Object3D[] = [...this.props.values()].filter(
+      (p) => p.visible,
     );
+    if (this.model) nodes.push(this.model);
+    let obj: T.Object3D | null =
+      this.ray.intersectObjects(nodes, true)[0]?.object ?? null;
+    while (obj) {
+      if (obj.userData.goodie) return obj.userData.goodie as GoodieId;
+      if (obj === this.model) return "figure";
+      obj = obj.parent;
+    }
+    return undefined;
   }
   applyPreferences(p: Preferences) {
     this.sim.freeRoll = p.freeRoll;
@@ -465,6 +616,11 @@ export class GlobeView {
     document.removeEventListener("visibilitychange", this.visibility);
     this.wearing?.dispose();
     this.wardrobe.close();
+    this.props.clear();
+    this.sim.goodies.clear();
+    for (const src of this.propSources.values())
+      void src.then(disposeModel, () => {});
+    this.propSources.clear();
     this.renderer.dispose();
   }
 }

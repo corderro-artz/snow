@@ -18,7 +18,7 @@ function materials(node: T.Object3D, f: (m: T.MeshStandardMaterial) => void) {
     }
   });
 }
-function disposeModel(o: T.Object3D) {
+export function disposeModel(o: T.Object3D) {
   const geo = new Set<T.BufferGeometry>(),
     mat = new Set<T.MeshStandardMaterial>(),
     tex = new Set<T.Texture>();

@@ -69,11 +69,10 @@ test("free float traverses opposite walls, dwells briefly, returns home, and res
     "data-float-mode",
     "free",
   );
-  await open(page);
-  await page.locator("#mode-wardrobe").click();
+  await page.locator("#wardrobe-toggle").click();
   await page.locator('[data-choice="head-bun"]').click();
   await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await tune(page);
   await set(page, "roll", 0);
   await page.locator("#motion").click();
@@ -136,11 +135,10 @@ test("tall hairstyle traverses portrait top/bottom without clipping, including r
 }) => {
   test.setTimeout(65000);
   await boot(page);
-  await open(page);
-  await page.locator("#mode-wardrobe").click();
+  await page.locator("#wardrobe-toggle").click();
   await page.locator('[data-choice="head-space-buns"]').click();
   await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await tune(page);
   await set(page, "roll", 0);
   await page.locator("#motion").click();

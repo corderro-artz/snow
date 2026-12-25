@@ -85,8 +85,7 @@ test("four new native wardrobe pieces plus separately optional glasses, original
   await page.goto("./");
   await expect(page.locator("#globe")).toHaveAttribute("data-ready", "true");
   expect(await key(page)).toMatch(/^straight\|heart\|jeans\|/);
-  await open(page);
-  await page.locator("#mode-wardrobe").click();
+  await page.locator("#wardrobe-toggle").click();
   await cat(page, "head");
   await choose(page, "glasses", "glasses");
   await cat(page, "top");
@@ -99,15 +98,14 @@ test("four new native wardrobe pieces plus separately optional glasses, original
   await frame(page, "05-floral-jeans-glasses");
   await page.reload();
   await expect(page.locator("#globe")).toHaveAttribute("data-pose", saved!);
-  await open(page);
-  await page.locator("#mode-wardrobe").click();
+  await page.locator("#wardrobe-toggle").click();
   await cat(page, "top");
   await choose(page, "top", "gray-cold-shoulder");
   await cat(page, "bottom");
   await choose(page, "bottom", "heather-gray-shorts");
   await page.keyboard.press("Escape");
   await frame(page, "06-gray-cold-shoulder-shorts");
-  await open(page);
+  await page.locator("#wardrobe-toggle").click();
   await cat(page, "head");
   await choose(page, "glasses", "none");
   await expect(page.locator("#globe")).not.toHaveAttribute(
@@ -115,7 +113,7 @@ test("four new native wardrobe pieces plus separately optional glasses, original
     /\|glasses$/,
   );
   await frame(page, "07-glasses-control");
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await page.locator("#reset").click();
   await expect(page.locator("#globe")).toHaveAttribute(
     "data-pose",

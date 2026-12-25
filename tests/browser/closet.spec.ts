@@ -10,8 +10,7 @@ const settings = async (p: Page) => {
   await p.locator("#settings-toggle").click();
 };
 const closet = async (p: Page) => {
-  await settings(p);
-  await p.locator("#mode-wardrobe").click();
+  await p.locator("#wardrobe-toggle").click();
 };
 const k = (p: Page) => p.locator("#globe").getAttribute("data-pose");
 async function pick(p: Page, slot: string, id: string) {
@@ -136,7 +135,7 @@ test("real independent wardrobe edits, shoe-dependent nail paint and native hair
     "space-buns|rust-hoodie|olive-cargos|barefoot|platinum|rose|cherry",
   );
   await page.keyboard.press("Escape");
-  await expect(page.locator("#settings-toggle")).toBeFocused();
+  await expect(page.locator("#wardrobe-toggle")).toBeFocused();
   await materiallyDifferent(page, start, await image(page));
   if (process.env.SNOW_CAPTURE) {
     fs.mkdirSync(".qa/wardrobe-verified", { recursive: true });
@@ -152,7 +151,7 @@ test("real independent wardrobe edits, shoe-dependent nail paint and native hair
   );
   await pick(page, "shoe", "ivory-slides");
   await expect(page.locator('[data-choice="polish-cherry"]')).toHaveCount(0);
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await expect(page.locator("#snow")).toBeVisible();
   await expect(page.locator("#closet")).toBeHidden();
   expect(bad).toEqual([]);
@@ -286,7 +285,7 @@ test("tap on figure and menu shuffle outfits; choosing items does not disturb we
     "data-wallpaper",
     "rose",
   );
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await expect(page.locator("#ground")).toHaveValue("20");
 });
 test("native tile picker is usable on compact landscape and portrait", async ({
@@ -523,7 +522,7 @@ test("a fitted hat and glasses remain independently selectable across hairstyles
     glasses: "glasses",
     head: "double-braid",
   });
-  await page.locator("#mode-globe").click();
+  await page.locator("#settings-toggle").click();
   await page.locator("#reset").click();
   await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
   expect(JSON.parse((await storedLook(page))!)).toMatchObject({

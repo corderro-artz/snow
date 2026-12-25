@@ -191,3 +191,16 @@ it("routes lip and nail pigments only to their actual modules, separately from h
   expect(moduleDyes(c, o, "head").map((x) => x[0])).not.toContain(nail);
   expect(moduleDyes(c, o, "top").map((x) => x[0])).not.toContain(lip);
 });
+
+it("defaults to actual sneakers independently of catalog order and preserves saved barefoot", () => {
+  const reordered = { ...c, shoes: [...c.shoes].reverse() };
+  for (const input of [null, {}, { shoe: "retired-shoe" }, { shoe: null }]) {
+    const o = normalize(reordered, input);
+    expect(o.shoe).toBe("court-sneaker");
+    expect(selectedParts(reordered, o).shoe.model).toBe(
+      "models/wardrobe/court-sneaker.glb",
+    );
+  }
+  const bare = normalize(reordered, { shoe: "barefoot", polish: "cherry" });
+  expect(bare).toMatchObject({ shoe: "barefoot", polish: "cherry" });
+});

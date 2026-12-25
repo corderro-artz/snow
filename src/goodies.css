@@ -1,0 +1,80 @@
+#goodies > p {
+  margin: 0.25rem 0 0.7rem;
+  color: #b9cdd1;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+#goodies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.goodie-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template-rows: 54px auto auto;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #98bdbe40;
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--goodie-color), transparent 84%),
+      transparent 75%
+    ),
+    #18313e;
+  color: #edf4ec;
+  font: inherit;
+  cursor: pointer;
+}
+.goodie-card img {
+  width: 66px;
+  height: 52px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.goodie-card strong {
+  white-space: normal;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.goodie-card small {
+  color: #b5cacf;
+  font-size: 0.66rem;
+}
+.goodie-card[aria-pressed="true"] {
+  border-color: #e7c695;
+  background: #2d4852;
+}
+.goodie-card[aria-pressed="true"] small {
+  color: #f2d9a8;
+}
+.goodie-card:focus-visible {
+  outline: 2px solid #ffdc9b;
+  outline-offset: 2px;
+}
+#goodies-status {
+  display: block;
+  min-height: 1.4em;
+  font-size: 0.68rem;
+  color: #dfcfac;
+  margin-top: 8px;
+}
+@media (max-width: 520px) and (min-height: 520px) {
+  #goodies-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .goodie-card {
+    grid-template-rows: 40px auto auto;
+    padding: 4px 2px;
+  }
+  .goodie-card img {
+    width: 48px;
+    height: 40px;
+  }
+  .goodie-card strong {
+    font-size: 0.65rem;
+  }
+}

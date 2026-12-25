@@ -21,57 +21,105 @@
       ></canvas>
       <div class="glass" aria-hidden="true"></div>
       <div class="settings">
-        <button
-          id="settings-toggle"
-          class="dot"
-          type="button"
-          aria-label="Snowglobe settings"
-          aria-controls="settings-panel"
-          aria-expanded="false"
-        >
-          <span aria-hidden="true"></span><span aria-hidden="true"></span
-          ><span aria-hidden="true"></span>
-        </button>
+        <nav class="scene-tools" aria-label="Snowglobe controls">
+          <button
+            id="wardrobe-toggle"
+            class="tool"
+            type="button"
+            aria-label="Wardrobe"
+            title="Wardrobe"
+            aria-controls="closet"
+            aria-expanded="false"
+            disabled
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M9.1 3.5 4.5 5.2 1.9 9.5l4.5 2.6 1-1.7v10.1h9.2V10.4l1 1.7 4.5-2.6-2.6-4.3-4.6-1.7a3 3 0 0 1-5.8 0Z"
+              />
+            </svg>
+          </button>
+          <button
+            id="goodies-toggle"
+            class="tool"
+            type="button"
+            aria-label="Goodies"
+            title="Goodies"
+            aria-controls="goodies"
+            aria-expanded="false"
+            disabled
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="8.5" width="18" height="4" rx="1" />
+              <path
+                d="M4.5 12.5v8h15v-8M12 8.5v12M12 8.5C7.2 8.5 5 7 5 4.9c0-3.1 5.2-2.9 7 3.6Zm0 0c4.8 0 7-1.5 7-3.6 0-3.1-5.2-2.9-7 3.6Z"
+              />
+            </svg>
+          </button>
+          <button
+            id="settings-toggle"
+            class="tool"
+            type="button"
+            aria-label="Snowglobe settings"
+            title="Settings"
+            aria-controls="globe-settings"
+            aria-expanded="false"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <path
+                stroke="#142735"
+                stroke-width="5"
+                d="M9 4v4M15 10v4M10 16v4"
+              />
+              <path d="M9 3.5v5M15 9.5v5M10 15.5v5" />
+            </svg>
+          </button>
+        </nav>
         <section
           id="settings-panel"
           class="panel"
-          aria-label="Snowglobe settings"
+          aria-labelledby="panel-title"
           hidden
         >
           <div class="panel-head">
-            <h1>Snowglobe</h1>
-            <button
-              type="button"
-              id="settings-close"
-              aria-label="Close settings"
-            >
+            <h1 id="panel-title">Settings</h1>
+            <button type="button" id="settings-close" aria-label="Close panel">
               ×
             </button>
           </div>
-          <div
-            id="settings-modes"
-            class="mode-switch"
-            role="group"
-            aria-label="Settings section"
-            hidden
-          >
-            <button
-              type="button"
-              id="mode-globe"
-              aria-controls="globe-settings"
-              aria-pressed="true"
-            >
-              Globe
-            </button>
-            <button
-              type="button"
-              id="mode-wardrobe"
-              aria-controls="closet"
-              aria-pressed="false"
-            >
-              Wardrobe
-            </button>
-          </div>
+          <section id="goodies" aria-labelledby="panel-title" hidden>
+            <p>Choose a treat to drop in. Tap it again here to put it away.</p>
+            <div
+              id="goodies-grid"
+              role="group"
+              aria-label="Goodies in the globe"
+            ></div>
+            <small id="goodies-status" role="status" aria-live="polite"></small>
+          </section>
           <div id="globe-settings">
             <div class="section movement">
               <span class="field-title" id="float-title">Figure movement</span>
@@ -158,8 +206,8 @@
               </details>
             </div>
             <label class="range" for="snow"
-              ><span>Snow amount <output id="snow-value">600</output></span
-              ><input id="snow" type="range" min="0" max="1200" step="50"
+              ><span>Snow amount <output id="snow-value">1000</output></span
+              ><input id="snow" type="range" min="0" max="2400" step="50" value="1000"
             /></label>
             <label class="range" for="ground"
               ><span>Ground buildup <output id="ground-value">45%</output></span
@@ -258,7 +306,10 @@
               <small id="wallpaper-label">Midnight aurora</small>
             </div>
             <div class="actions">
-              <button type="button" id="motion">Enable tilt</button
+              <button type="button" id="motion" aria-pressed="false">
+                Enable tilt</button
+              ><button type="button" id="motion-opt-out" hidden>
+                Turn off auto tilt</button
               ><button type="button" id="stir">Stir snow</button
               ><button type="button" id="pose">Next look</button
               ><button type="button" id="free-roll" aria-pressed="true">
@@ -267,8 +318,13 @@
               <button type="button" id="reset">Reset to original</button>
             </div>
             <details id="pwa-options" class="motion-tuning" hidden>
-              <summary>Install &amp; offline</summary><small id="pwa-help">Use your browser menu to install Snowglobe. On iPhone or iPad, choose Share → Add to Home Screen.</small>
-              <button type="button" id="pwa-save">Save all looks offline</button><small id="pwa-status" role="status"></small>
+              <summary>Install &amp; offline</summary>
+              <small id="pwa-help"
+                >Use your browser menu to install Snowglobe. On iPhone or iPad,
+                choose Share → Add to Home Screen.</small
+              >
+              <button type="button" id="pwa-save">Save all looks offline</button
+              ><small id="pwa-status" role="status"></small>
             </details>
             <p class="hint" id="hint">
               Drag to tilt. Tap the figure to change its look.
@@ -281,7 +337,12 @@
               role="group"
               aria-label="Wardrobe category"
             ></div>
-            <div id="appearance-controls" class="appearance-controls" role="group" aria-label="Appearance"></div>
+            <div
+              id="appearance-controls"
+              class="appearance-controls"
+              role="group"
+              aria-label="Appearance"
+            ></div>
             <p id="closet-selection" class="selection"></p>
             <div id="closet-items" class="part-grid" role="group"></div>
             <div id="closet-colors"></div>

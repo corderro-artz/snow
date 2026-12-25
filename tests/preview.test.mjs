@@ -1,3 +1,4 @@
+import { goodieAssets } from "../tools/goodie-assets.mjs";
 import { readFile } from "node:fs/promises";
 import { wardrobeAssets } from "../tools/wardrobe-assets.mjs";
 import { test } from "node:test";
@@ -76,6 +77,8 @@ test("public wardrobe includes all listed native modules including one-pieces an
   assert(!allow.has("private/photos.jpg"));
   for (const change of [
     (x) => (x.provenance = "private"),
+    (x) => (x.shoes[0].tile = x.heads[0].tile),
+    (x) => (x.headwear[1].tile = x.tiles.rows * x.tiles.columns),
     (x) => (x.heads[0].privateSource = "example"),
     (x) => (x.shoes.at(-1).variants[0].recipe = "example"),
     (x) => (x.hairColors.base.options[0].privateNote = "example"),
@@ -96,5 +99,26 @@ test("public wardrobe includes all listed native modules including one-pieces an
     const copy = structuredClone(c);
     change(copy);
     assert.throws(() => wardrobeAssets(copy));
+  }
+});
+
+test("goodies allowlist rejects unknown files, private descriptors, oversized or duplicated items", async () => {
+  const c = JSON.parse(
+    await readFile(new URL("../public/goodies.json", import.meta.url), "utf8"),
+  );
+  const names = goodieAssets(c);
+  assert.equal(names.size, 9);
+  assert(names.has("models/goodies/wool-ball.glb"));
+  for (const mutate of [
+    (v) => (v.goodies[0].source = "private"),
+    (v) => v.goodies.push(v.goodies[0]),
+    (v) => (v.goodies[1].id = "hot-coffee"),
+    (v) => (v.goodies[2].thumbnail = "../private.jpg"),
+    (v) => (v.goodies[3].model = "models/wardrobe/head-bun.glb"),
+    (v) => (v.goodies[2].size = [5, 1, 1]),
+  ]) {
+    const fail = structuredClone(c);
+    mutate(fail);
+    assert.throws(() => goodieAssets(fail));
   }
 });

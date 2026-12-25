@@ -1,3 +1,4 @@
+import { goodieAssets } from "./goodie-assets.mjs";
 import { wardrobeAssets } from "./wardrobe-assets.mjs";
 import { readFile, lstat, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -9,6 +10,11 @@ export async function publicAssets(root, plugin) {
   const names = new Set(["keepsake.json", "snowflake.svg", "keepsake.svg"]);
   if (!Array.isArray(spec.states) || !spec.states.length)
     throw Error("No model states.");
+  if (spec.goodies === "goodies.json") {
+    const file = path.join(pub, "goodies.json");
+    for (const item of goodieAssets(JSON.parse(await readFile(file, "utf8"))))
+      names.add(item);
+  }
   if (spec.wardrobe === "wardrobe.json") {
     const file = path.join(pub, "wardrobe.json");
     for (const item of wardrobeAssets(JSON.parse(await readFile(file, "utf8"))))
