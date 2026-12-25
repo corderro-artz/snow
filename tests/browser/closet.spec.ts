@@ -328,3 +328,211 @@ test("native tile picker is usable on compact landscape and portrait", async ({
     }
   }
 });
+
+test("appearance switches change actual pixels, remember the last hue, and do not fetch more clothing", async ({
+  page,
+}) => {
+  const models: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".glb")) models.push(r.url());
+  });
+  await boot(page);
+  await closet(page);
+  await pick(page, "bottom", "blue-denim-shorts");
+  await page.locator('[data-slot="head"]').click();
+  await page.locator('[data-choice="streak-rose"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Escape");
+  const marked = await image(page),
+    baselineRequests = [...models];
+  const sw = async (name: string, on: boolean) => {
+    const b = page.getByRole("switch", { name });
+    await b.click();
+    await expect(b).toHaveAttribute("aria-checked", String(on));
+    await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  };
+  await closet(page);
+  await page.locator('[data-slot="details"]').click();
+  await sw("Patchwork tattoos", false);
+  await page.keyboard.press("Escape");
+  const clean = await image(page),
+    ink = await difference(page, marked, clean);
+  expect(ink.materiallyChangedPixels).toBeGreaterThan(15);
+  expect(ink.maxChannelDelta).toBeGreaterThan(30);
+  await closet(page);
+  await page.locator('[data-slot="head"]').click();
+  await sw("Hair streaks", false);
+  await expect(page.locator('[data-choice="streak-rose"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await materiallyDifferent(page, clean, await image(page));
+  expect(models).toEqual(baselineRequests);
+  await page.reload();
+  await expect(page.locator("#globe")).toHaveAttribute("data-ready", "true");
+  await closet(page);
+  await expect(
+    page.getByRole("switch", { name: "Hair streaks" }),
+  ).toHaveAttribute("aria-checked", "false");
+  await page.locator('[data-slot="details"]').click();
+  await expect(
+    page.getByRole("switch", { name: "Patchwork tattoos" }),
+  ).toHaveAttribute("aria-checked", "false");
+  await page.locator('[data-slot="head"]').click();
+  await sw("Hair streaks", true);
+  await expect(page.locator('[data-choice="streak-rose"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.locator('[data-slot="details"]').click();
+  await sw("Patchwork tattoos", true);
+  await page.keyboard.press("Escape");
+  await unchanged(page, marked, await image(page));
+});
+test("dresses replace both separates, preserve footwear, and restore the exact previous outfit", async ({
+  page,
+}) => {
+  const assets: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".glb")) assets.push(r.url());
+  });
+  await boot(page);
+  await closet(page);
+  await pick(page, "top", "gray-cold-shoulder");
+  await pick(page, "bottom", "light-wash-classic");
+  await pick(page, "shoe", "ballet-flats");
+  await page.keyboard.press("Escape");
+  const previous = await k(page),
+    before = await image(page),
+    n = assets.length;
+  await closet(page);
+  await pick(page, "onePiece", "berry-wrap");
+  await page.keyboard.press("Escape");
+  const dress = await k(page);
+  expect(dress).toContain("one:berry-wrap");
+  expect(assets.length).toBe(n + 1);
+  await materiallyDifferent(page, before, await image(page));
+  await page.reload();
+  await expect(page.locator("#globe")).toHaveAttribute("data-pose", dress!);
+  // Fresh load resolves exactly head, dress and shoes; no torso/bottom leak.
+  expect(assets.slice(n + 1)).toHaveLength(3);
+  expect(
+    assets
+      .slice(n + 1)
+      .some((u) => u.includes("top-gray") || u.includes("bottom-light-wash")),
+  ).toBe(false);
+  await closet(page);
+  await pick(page, "onePiece", "none");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#globe")).toHaveAttribute("data-pose", previous!);
+  const after = await image(page);
+  if (process.env.SNOW_CAPTURE) {
+    fs.mkdirSync(".qa/fit-compare", { recursive: true });
+    fs.writeFileSync(".qa/fit-compare/before.png", before);
+    fs.writeFileSync(".qa/fit-compare/after.png", after);
+  }
+  await unchanged(page, before, after);
+  await closet(page);
+  await pick(page, "onePiece", "indigo-overalls");
+  await pick(page, "top", "heart");
+  expect(JSON.parse((await storedLook(page))!)).toMatchObject({
+    onePiece: "none",
+    top: "heart",
+    bottom: "light-wash-classic",
+    shoe: "ballet-flats",
+  });
+});
+
+test("natural lips, lipstick, fingernails and barefoot polish are independent, pixel-visible and reversible", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".glb")) requests.push(r.url());
+  });
+  await boot(page);
+  await closet(page);
+  await pick(page, "shoe", "barefoot");
+  await page.locator('[data-choice="polish-cherry"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Escape");
+  const first = await image(page),
+    initial = [...requests];
+  async function color(key: "lips" | "nails", id: string) {
+    await closet(page);
+    await page.locator('[data-slot="details"]').click();
+    await page.locator('[data-choice="' + key + "-" + id + '"]').click();
+    await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+    await page.keyboard.press("Escape");
+    return image(page);
+  }
+  const natural = await color("lips", "natural"),
+    a = await difference(page, first, natural);
+  expect(a.materiallyChangedPixels).toBeGreaterThan(5);
+  const lipstick = await color("lips", "plum");
+  expect(
+    (await difference(page, natural, lipstick)).materiallyChangedPixels,
+  ).toBeGreaterThan(5);
+  const polish = await color("nails", "midnight");
+  expect(
+    (await difference(page, lipstick, polish)).materiallyChangedPixels,
+  ).toBeGreaterThan(3);
+  expect(JSON.parse((await storedLook(page))!)).toMatchObject({
+    lips: "plum",
+    nails: "midnight",
+    polish: "cherry",
+    streakEnabled: true,
+    tattoos: true,
+  });
+  await color("lips", "original");
+  await unchanged(page, first, await color("nails", "natural"));
+  expect(requests).toEqual(initial);
+});
+
+test("a fitted hat and glasses remain independently selectable across hairstyles and through reset", async ({
+  page,
+}) => {
+  await boot(page);
+  await closet(page);
+  await page.locator('[data-slot="details"]').click();
+  await expect(page.locator('[data-choice="hat-none"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.locator('[data-choice="hat-santa"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await pick(page, "head", "double-braid");
+  await page.locator('[data-choice="glasses-glasses"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Escape");
+  const withHat = await image(page);
+  const pose = await k(page);
+  expect(pose).toContain("hat:santa");
+  await page.reload();
+  await expect(page.locator("#globe")).toHaveAttribute("data-pose", pose!);
+  await closet(page);
+  await page.locator('[data-slot="details"]').click();
+  await page.locator('[data-choice="hat-crown"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Escape");
+  await materiallyDifferent(page, withHat, await image(page));
+  await closet(page);
+  await page.locator('[data-slot="details"]').click();
+  await page.locator('[data-choice="hat-none"]').click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  expect(JSON.parse((await storedLook(page))!)).toMatchObject({
+    hat: "none",
+    glasses: "glasses",
+    head: "double-braid",
+  });
+  await page.locator("#mode-globe").click();
+  await page.locator("#reset").click();
+  await expect(page.locator("#closet")).toHaveAttribute("aria-busy", "false");
+  expect(JSON.parse((await storedLook(page))!)).toMatchObject({
+    hat: "none",
+    glasses: "none",
+    head: "straight",
+    top: "heart",
+    nails: "natural",
+    streakEnabled: true,
+    tattoos: true,
+  });
+});

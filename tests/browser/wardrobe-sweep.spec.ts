@@ -9,7 +9,7 @@ const source: typeof import("../../public/wardrobe.json") = JSON.parse(
 test("every native piece and color is selectable on a whole dressed figure at normal portrait scale", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   const errors: string[] = [];
@@ -43,7 +43,11 @@ test("every native piece and color is selectable on a whole dressed figure at no
     fs.mkdirSync(".qa/wardrobe-verified/sweep", { recursive: true });
   await toggle();
   await page.locator("#mode-wardrobe").click();
-  for (let i = 0; i < source.tops.length; i++) {
+  for (
+    let i = 0;
+    i < Math.max(...Object.values(opts).map((x) => x.length));
+    i++
+  ) {
     const values = Object.entries(opts).map(([s, items]) => [
       s,
       items[i % items.length].id,
@@ -54,7 +58,10 @@ test("every native piece and color is selectable on a whole dressed figure at no
     }
     await section("head");
     await select("base", source.hairColors.base.options[i % 6].id);
-    await select("streak", source.hairColors.streak.options[(i + 1) % 6].id);
+    const hues = source.hairColors.streak.options.filter(
+      (t) => !("sameAsBase" in t),
+    );
+    await select("streak", hues[(i + 1) % hues.length].id);
     await page.keyboard.press("Escape");
     const expected = values.map((x) => x[1]).join("|") + "|";
     expect(
@@ -81,6 +88,57 @@ test("every native piece and color is selectable on a whole dressed figure at no
     "data-pose",
     /\|glasses$/,
   );
-  expect(models.size).toBe(46);
+  await section("details");
+  for (const id of ["lips", "nails"] as const) {
+    for (const v of source.cosmetics[id].options) await select(id, v.id);
+  }
+  await section("onePiece");
+  for (const item of source.outfits) {
+    await select("onePiece", item.id);
+    if (process.env.SNOW_CAPTURE) {
+      await page.keyboard.press("Escape");
+      await page.screenshot({
+        path: ".qa/wardrobe-verified/sweep/" + item.id + ".png",
+      });
+      await toggle();
+    }
+  }
+  for (const h of source.heads) {
+    await section("head");
+    await select("head", h.id);
+    await section("details");
+    for (const hat of source.headwear) {
+      await select("hat", hat.id);
+      if (process.env.SNOW_CAPTURE) {
+        await page.keyboard.press("Escape");
+        await page.screenshot({
+          path: ".qa/wardrobe-verified/sweep/" + h.id + "-" + hat.id + ".png",
+        });
+        await toggle();
+      }
+    }
+  }
+  await select("hat", "none");
+  const files = new Set(
+    [
+      ...source.heads,
+      ...source.tops,
+      ...source.bottoms,
+      ...source.outfits,
+      ...source.shoes,
+      ...source.shoes.flatMap((s) =>
+        "variants" in s ? (s.variants ?? []) : [],
+      ),
+      ...source.accessories,
+    ].map((o) => o.model),
+  );
+  for (const h of source.heads)
+    for (const hat of source.headwear) {
+      const fits = hat.byHead as Record<string, { model: string }> | undefined;
+      files.add(fits?.[h.id]?.model ?? hat.model);
+    }
+  expect([...models].map((s) => s.split("/snow/")[1]).sort()).toEqual(
+    [...files].sort(),
+  );
   expect(errors).toEqual([]);
 });

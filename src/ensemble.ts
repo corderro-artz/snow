@@ -1,9 +1,8 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
-  selectedParts,
-  partSlots,
-  colorPairs,
+  wornModules,
+  moduleDyes,
   recolor,
   type Outfit,
   type Catalog,
@@ -90,11 +89,7 @@ export class EnsembleLibrary {
     }
   }
   async prepare(c: Catalog, o: Outfit): Promise<Ensemble> {
-    const parts = selectedParts(c, o);
-    const chosen: Array<{ key: string; part: typeof parts.head }> =
-      partSlots.map((key) => ({ key, part: parts[key] }));
-    const frames = c.accessories?.find((a) => a.id === o.glasses);
-    if (frames) chosen.push({ key: "glasses", part: frames });
+    const chosen = wornModules(c, o);
     const pending = await Promise.allSettled(
       chosen.map((s) => this.lease(s.part.model)),
     );
@@ -112,14 +107,34 @@ export class EnsembleLibrary {
     try {
       if (leases.length !== chosen.length || this.stopped)
         throw Error("Incomplete look");
-      for (const [i, { key: k, part }] of chosen.entries()) {
+      for (const [i, { key: k, part, rotationX }] of chosen.entries()) {
         const model = leases[i].root.clone(true);
+        // The ankle has shared coplanar texels on a few shoe/cuff combinations. Assign
+        // a stable semantic draw order; network completion must never pick the visible texel.
+        const drawOrder =
+          {
+            bottom: 0,
+            top: 1,
+            onePiece: 1,
+            shoe: 2,
+            head: 3,
+            hat: 4,
+            glasses: 5,
+          }[k] ?? 0;
+        model.traverse((node) => {
+          if (node instanceof T.Mesh) node.renderOrder = drawOrder;
+        });
         model.name = k + ":" + part.id;
-        model.position.add(new T.Vector3(...part.translation));
-        if (k === "head") {
+        // Rotate only the native assembly around its authored origin, before the public socket offset.
+        const joint = new T.Group();
+        joint.position.set(...part.translation);
+        joint.rotation.x = rotationX ?? 0;
+        joint.add(model);
+        const isHair = k === "head";
+        const pairs = moduleDyes(c, o, k);
+        if (isHair || pairs.length) {
           // Hanging hair shares a few exterior voxel faces with collars and sleeves.
           // Favor those strands at equal depth from every viewing direction; do not move joints.
-          const pairs = colorPairs(c, o);
           const styled = new Map<
             T.MeshStandardMaterial,
             T.MeshStandardMaterial
@@ -130,9 +145,11 @@ export class EnsembleLibrary {
             const result = m.clone();
             owned.push(result);
             styled.set(m, result);
-            result.polygonOffset = true;
-            result.polygonOffsetFactor = 0;
-            result.polygonOffsetUnits = -4;
+            if (isHair) {
+              result.polygonOffset = true;
+              result.polygonOffsetFactor = 0;
+              result.polygonOffsetUnits = -4;
+            }
             if (!m.map || !pairs.length) return result;
             const src = m.map.image as HTMLImageElement | ImageBitmap;
             const cv = document.createElement("canvas");
@@ -175,7 +192,7 @@ export class EnsembleLibrary {
             }
           });
         }
-        group.add(model);
+        group.add(joint);
       }
       return { group, dispose };
     } catch (e) {

@@ -6,8 +6,11 @@ import {
   type Outfit,
   type Slot,
 } from "./wardrobe";
-const names: Record<Slot, string> = {
+type Tab = Slot | "onePiece" | "details";
+const names: Record<Tab, string> = {
   head: "Hair",
+  onePiece: "Outfits",
+  details: "Details",
   top: "Tops",
   bottom: "Bottoms",
   shoe: "Shoes",
@@ -29,7 +32,7 @@ export function dressingRoom(
   onLayout: () => void,
 ) {
   let state = initial,
-    slot: Slot = "head";
+    slot: Tab = "head";
   const root = byId("closet"),
     nav = byId("closet-nav"),
     group = byId("closet-items"),
@@ -52,7 +55,10 @@ export function dressingRoom(
   wardrobeBtn.addEventListener("click", () => section(true));
   globeBtn.addEventListener("click", () => section(false));
   byId("closet-shuffle").addEventListener("click", shuffle);
-  for (const k of partSlots) {
+  const tabs: Tab[] = [...partSlots];
+  if (c.outfits?.length) tabs.splice(3, 0, "onePiece");
+  if (c.cosmetics || c.tattooCleanup?.length) tabs.push("details");
+  for (const k of tabs) {
     const b = button(names[k], "slot-tab", () => {
       slot = k;
       draw();
@@ -63,7 +69,7 @@ export function dressingRoom(
   function addColors(
     label: string,
     options: { id: string; label: string; swatch?: string }[],
-    key: "base" | "streak" | "polish",
+    key: "base" | "streak" | "polish" | "lips" | "nails",
   ) {
     const box = document.createElement("div");
     box.className = "dye-row";
@@ -87,20 +93,62 @@ export function dressingRoom(
     box.append(opt);
     colors.append(box);
   }
+  const switches = byId("appearance-controls");
+  function appearanceSwitch(key: "streakEnabled" | "tattoos", label: string) {
+    const b = button(label, "appearance-toggle", () =>
+      choose({ [key]: !state[key] }),
+    );
+    b.dataset.choice = "switch-" + key;
+    b.setAttribute("role", "switch");
+    b.setAttribute("aria-label", label);
+    b.setAttribute("aria-checked", String(state[key]));
+    const knob = document.createElement("i");
+    knob.setAttribute("aria-hidden", "true");
+    b.prepend(knob);
+    switches.append(b);
+  }
   function draw() {
     const focused = (document.activeElement as HTMLElement)?.dataset.choice;
-    const list = c[groups[slot]];
+    switches.replaceChildren();
+    if (slot === "head") appearanceSwitch("streakEnabled", "Hair streaks");
+    if (slot !== "head" && slot !== "shoe" && c.tattooCleanup?.length)
+      appearanceSwitch("tattoos", "Patchwork tattoos");
+    const list =
+      slot === "details"
+        ? []
+        : slot === "onePiece"
+          ? c.outfits!
+          : c[groups[slot]];
+    const inOnePiece = state.onePiece !== "none";
     for (const b of nav.querySelectorAll<HTMLButtonElement>("button"))
       b.setAttribute("aria-pressed", String(b.dataset.slot === slot));
     group.replaceChildren();
     group.setAttribute("aria-label", names[slot]);
     colors.replaceChildren();
+    if (slot === "onePiece") {
+      const separate = button("Wear my separates", "return-separates", () =>
+        choose({ onePiece: "none" }),
+      );
+      separate.dataset.choice = "onePiece-none";
+      separate.setAttribute("aria-pressed", String(!inOnePiece));
+      group.append(separate);
+    }
     for (const item of list) {
       const b = button(item.label, "part-choice", () =>
-        choose({ [slot]: item.id }),
+        choose({
+          [slot]: item.id,
+          ...(slot === "top" || slot === "bottom" ? { onePiece: "none" } : {}),
+        }),
       );
       b.dataset.choice = slot + "-" + item.id;
-      b.setAttribute("aria-pressed", String(state[slot] === item.id));
+      b.setAttribute(
+        "aria-pressed",
+        String(
+          slot !== "details" &&
+            state[slot] === item.id &&
+            (!(slot === "top" || slot === "bottom") || !inOnePiece),
+        ),
+      );
       const thumb = document.createElement("i");
       thumb.setAttribute("aria-hidden", "true");
       thumb.className = "part-tile";
@@ -123,9 +171,39 @@ export function dressingRoom(
       b.prepend(thumb);
       group.append(b);
     }
+    if (slot === "details" && c.headwear?.length) {
+      const row = document.createElement("div");
+      row.className = "dye-row";
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", "Headwear");
+      const title = document.createElement("span");
+      title.textContent = "Headwear";
+      row.append(title);
+      const picks = document.createElement("div");
+      picks.className = "eyewear-picks hat-picks";
+      for (const opt of [{ id: "none", label: "None" }, ...c.headwear]) {
+        const b = button(opt.label, "eyewear-choice", () =>
+          choose({ hat: opt.id }),
+        );
+        b.dataset.choice = "hat-" + opt.id;
+        b.setAttribute("aria-pressed", String(state.hat === opt.id));
+        picks.append(b);
+      }
+      row.append(picks);
+      colors.append(row);
+    }
+    if (slot === "details" && c.cosmetics) {
+      addColors("Lip color", c.cosmetics.lips.options, "lips");
+      addColors("Fingernails", c.cosmetics.nails.options, "nails");
+    }
     if (slot === "head") {
       addColors("Base", c.hairColors.base.options, "base");
-      addColors("Streak", c.hairColors.streak.options, "streak");
+      if (state.streakEnabled)
+        addColors(
+          "Streak",
+          c.hairColors.streak.options.filter((t) => !t.sameAsBase),
+          "streak",
+        );
       if (c.accessories?.length) {
         const row = document.createElement("div");
         row.className = "dye-row";
@@ -156,12 +234,20 @@ export function dressingRoom(
       if (shoe?.variants) addColors("Nail polish", shoe.variants, "polish");
     }
     const selected = selectedParts(c, state);
+    const selectedOne = c.outfits?.find((p) => p.id === state.onePiece);
     byId("closet-selection").textContent =
-      names[slot] +
-      " / " +
-      (slot === "shoe"
-        ? c.shoes.find((s) => s.id === state.shoe)!.label
-        : selected[slot].label);
+      slot === "details"
+        ? "Finishing touches"
+        : slot === "onePiece"
+          ? "Dresses & one-pieces / " +
+            (selectedOne?.label ?? "Wearing separates")
+          : selectedOne && (slot === "top" || slot === "bottom")
+            ? selectedOne.label + " on. Choose a separate to switch."
+            : names[slot] +
+              " / " +
+              (slot === "shoe"
+                ? c.shoes.find((s) => s.id === state.shoe)!.label
+                : selected[slot].label);
     if (focused) {
       const next = Array.from(
         root.querySelectorAll<HTMLButtonElement>("[data-choice]"),

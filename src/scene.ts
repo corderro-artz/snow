@@ -282,7 +282,14 @@ export class GlobeView {
     this.canvas.dataset.rollVelocity = sim.roll.omega.length().toFixed(4);
     if (this.fit) {
       this.hero.position.set(this.fit.x, this.fit.y, p.z);
-      this.hero.scale.setScalar(this.fit.scale);
+      // A crown or pom can rise beyond the unadorned head. Fit the actual
+      // current native bounds above/beside the menu, not just a bare mannequin.
+      const extent = Math.max(
+        1,
+        sim.shape.y + Math.abs(sim.shape.z) * 0.025,
+        (sim.shape.x + 0.19 * sim.shape.z) / 0.62,
+      );
+      this.hero.scale.setScalar(this.fit.scale / extent);
       this.hero.rotation.set(0.025, -0.19, 0);
     }
     this.glow.position.copy(this.hero.position);

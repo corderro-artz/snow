@@ -51,12 +51,26 @@ test("built preview serves only manifest assets and HTML dependencies", async ()
   }
 });
 
-test("public wardrobe includes exactly 46 listed native models and rejects unknown or private descriptor fields", async () => {
+test("public wardrobe includes all listed native modules including one-pieces and rejects unknown or private descriptor fields", async () => {
   const c = JSON.parse(
     await readFile(new URL("../public/wardrobe.json", import.meta.url), "utf8"),
   );
   const allow = wardrobeAssets(c);
-  assert.equal(allow.size, 48);
+  const listed = new Set(
+    [
+      ...c.heads,
+      ...c.tops,
+      ...c.bottoms,
+      ...c.outfits,
+      ...c.shoes,
+      ...c.shoes.flatMap((s) => s.variants ?? []),
+      ...c.accessories,
+      ...c.headwear,
+      ...c.headwear.flatMap((h) => Object.values(h.byHead ?? {})),
+    ].map((p) => p.model),
+  );
+  assert.equal(allow.size, listed.size + 2);
+  for (const file of listed) assert(allow.has(file));
   assert(allow.has("wardrobe-tiles.webp"));
   assert(!allow.has("models/wardrobe/unlisted.glb"));
   assert(!allow.has("private/photos.jpg"));
@@ -65,6 +79,17 @@ test("public wardrobe includes exactly 46 listed native models and rejects unkno
     (x) => (x.heads[0].privateSource = "example"),
     (x) => (x.shoes.at(-1).variants[0].recipe = "example"),
     (x) => (x.hairColors.base.options[0].privateNote = "example"),
+    (x) =>
+      (x.headwear[0].byHead = {
+        untrusted: {
+          model: "models/wardrobe/test.glb",
+          translation: [0, 0, 0],
+        },
+      }),
+    (x) => (x.headwear[0].rotationX = 123),
+    (x) => (x.outfits[0].model = "../private.glb"),
+    (x) => (x.outfits[0].privateSource = "private"),
+    (x) => (x.tattooCleanup = [["#aaaaaa", "private"]]),
     (x) => (x.tiles.file = "source.jpg"),
     (x) => (x.heads[0].model = "../private.glb"),
   ]) {
