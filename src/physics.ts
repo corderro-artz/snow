@@ -615,10 +615,14 @@ export class GlobeSim {
         // Inversion makes the floor the ceiling. Milder shear only skims the
         // exposed grains, leaving the core of a drift at rest.
         const tip = Math.max(0, Math.abs(g.x) - 0.63),
-          inverted = g.y > 0.08;
+          inverted = g.y > 0.08,
+          // Face-up/down: little normal load is left on the old floor, even if
+          // there is no sideways tilt or positive vertical acceleration.
+          unloaded = Math.max(0, g.y + 0.2) * Math.min(1, Math.abs(g.z)) * 0.75;
         const erosion = inverted
           ? Math.max(4, this.flakes.length * 0.19)
-          : this.bed.count * (tip * 0.1 + Math.max(0, e - 0.26) * 0.09);
+          : this.bed.count *
+            (tip * 0.1 + unloaded + Math.max(0, e - 0.26) * 0.09);
         this.bed.erode(
           erosion,
           g.x * 0.19 + flow.x * 0.32,

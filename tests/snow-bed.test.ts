@@ -114,3 +114,17 @@ test("settled bank is deterministic and stays frozen in reduced motion, includin
   expect(JSON.stringify(a.flakes)).toBe(pose);
   expect(a.settledCount).toBe(120);
 });
+
+test.each([-1, 1])(
+  "tilting the glass face-up or face-down frees snow from the unloaded floor (%s)",
+  (z) => {
+    const s = seededBed(),
+      total = s.settledCount;
+    s.setTilt(vec(0, 0, z), true);
+    step(s, 30);
+    expect(s.settledCount).toBeGreaterThan(0);
+    expect(s.settledCount).toBeLessThan(total);
+    step(s, 240);
+    expect(s.settledCount).toBe(0);
+  },
+);
