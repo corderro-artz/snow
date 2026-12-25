@@ -95,7 +95,7 @@
       "model": "models/wardrobe/head-swept-lob.glb",
       "translation": [
         -0.3,
-        0.925,
+        0.9125,
         -0.23125
       ],
       "tile": 65
@@ -117,7 +117,7 @@
       "model": "models/wardrobe/head-messy-chignon.glb",
       "translation": [
         -0.2375,
-        0.95,
+        0.9125,
         -0.24375
       ],
       "tile": 67
