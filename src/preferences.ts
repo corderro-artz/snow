@@ -3,6 +3,8 @@ import {
   finite,
   responseValue,
   defaultResponse,
+  DEFAULT_FLAKES,
+  MAX_FLAKES,
   type FloatMode,
   type Response,
 } from "./physics";
@@ -16,7 +18,7 @@ export const wallpapers = [
 export type Wallpaper = (typeof wallpapers)[number];
 export const palettes = ["mixed", "white", "pink", "blue", "custom"] as const;
 export type Palette = (typeof palettes)[number];
-export const SNOW_MAX = 1200,
+export const SNOW_MAX = MAX_FLAKES,
   PREF_KEY = "snowglobe.settings.v2";
 export type Preferences = {
   deviceMotion: boolean;
@@ -34,7 +36,7 @@ export const defaults: Preferences = {
   freeRoll: true,
   floatMode: "free",
   response: { ...defaultResponse },
-  snow: 600,
+  snow: DEFAULT_FLAKES,
   ground: 45,
   palette: "mixed",
   custom: "#eac9f1",

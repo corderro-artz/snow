@@ -30,12 +30,22 @@ export function easeVec(out: V, to: V, t: number) {
 export type Body = { p: V; v: V };
 export type Limits = V;
 export function confine(body: Body, l: Limits, bounce: number) {
-  for (const k of ["x", "y", "z"] as const) {
-    if (Math.abs(body.p[k]) > l[k]) {
-      const sign = Math.sign(body.p[k]);
-      body.p[k] = sign * l[k];
-      if (sign * body.v[k] > 0) body.v[k] *= -bounce;
-    }
+  // Direct component access keeps the per-flake boundary test monomorphic.
+  const { p, v } = body;
+  if (Math.abs(p.x) > l.x) {
+    const sign = Math.sign(p.x);
+    p.x = sign * l.x;
+    if (sign * v.x > 0) v.x *= -bounce;
+  }
+  if (Math.abs(p.y) > l.y) {
+    const sign = Math.sign(p.y);
+    p.y = sign * l.y;
+    if (sign * v.y > 0) v.y *= -bounce;
+  }
+  if (Math.abs(p.z) > l.z) {
+    const sign = Math.sign(p.z);
+    p.z = sign * l.z;
+    if (sign * v.z > 0) v.z *= -bounce;
   }
 }
 /** Cheap model contact: an inscribed ellipsoid deflects nearby flakes without a mesh raycast. */
@@ -75,7 +85,8 @@ export type Flake = Body & {
   restY?: number;
   restZ?: number;
 };
-export const MAX_FLAKES = 1200;
+export const DEFAULT_FLAKES = 1000;
+export const MAX_FLAKES = 2400;
 export type FloatMode = "free" | "center";
 export type FloatPhase = "idle" | "free" | "settling" | "returning";
 export const FREE_GRACE = 5;
@@ -297,7 +308,7 @@ export class GlobeSim {
   }
   private bedClock = 0;
   private current = vec();
-  constructor(count = 650, rng = Math.random) {
+  constructor(count = DEFAULT_FLAKES, rng = Math.random) {
     this.random = rng;
     this.setSnowCount(count);
   }
@@ -709,10 +720,12 @@ export class GlobeSim {
           flow.z +
           (0.003 + e * 0.45) * Math.sin(t * 1.22 + q.x * 3 - q.y * 4)) *
         h;
-      for (const k of ["x", "y", "z"] as const) {
-        w[k] *= damp;
-        q[k] += w[k] * h;
-      }
+      w.x *= damp;
+      q.x += w.x * h;
+      w.y *= damp;
+      q.y += w.y * h;
+      w.z *= damp;
+      q.z += w.z * h;
       this.repelRolling(f, visualCenter, shell, maxShell);
       if (hasGoodies) this.goodies.deflectFlake(f);
       confine(f, lim, 0.1);

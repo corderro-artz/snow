@@ -25,13 +25,14 @@ test("menu controls real frame count, ground, colors and persistence", async ({
   await state(page);
   const c = page.locator("#scene"),
     root = page.locator("#globe");
-  await expect(c).toHaveAttribute("data-snow-count", "600");
+  await expect(c).toHaveAttribute("data-snow-count", "1000");
   await expect(root).toHaveAttribute("data-palette", "mixed");
   await show(page);
   await page.locator("#snow").fill("0");
   await expect(c).toHaveAttribute("data-snow-count", "0");
-  await page.locator("#snow").fill("1200");
-  await expect(c).toHaveAttribute("data-snow-count", "1200");
+  await expect(page.locator("#snow")).toHaveAttribute("max", "2400");
+  await page.locator("#snow").fill("2400");
+  await expect(c).toHaveAttribute("data-snow-count", "2400");
   await page.locator("#snow").fill("300");
   await page.locator("#ground").fill("15");
   await expect(page.locator("#ground-value")).toHaveText("15%");
@@ -41,7 +42,7 @@ test("menu controls real frame count, ground, colors and persistence", async ({
   await expect(root).toHaveAttribute("data-palette", "custom");
   await page.getByRole("button", { name: "Rose dusk" }).click();
   await expect(root).toHaveAttribute("data-wallpaper", "rose");
-  await page.mouse.click(10, 550);
+  await page.mouse.click(4, 300);
   await expect(page.locator("#settings-panel")).toBeHidden();
   await page.reload();
   await expect(root).toHaveAttribute("data-ready", "true");
@@ -53,7 +54,31 @@ test("menu controls real frame count, ground, colors and persistence", async ({
   await expect(page.locator("#custom-color")).toHaveValue("#aaffcc");
   await page.getByRole("button", { name: "Reset to original" }).click();
   await expect(root).toHaveAttribute("data-palette", "mixed");
+  await expect(c).toHaveAttribute("data-snow-count", "1000");
+});
+test("older explicit density survives upgrade, and the raised maximum survives reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("legacy-density")) return;
+    localStorage.setItem("snowglobe.settings.v2", JSON.stringify({ snow: 600 }));
+    sessionStorage.setItem("legacy-density", "1");
+  });
+  await state(page);
+  const c = page.locator("#scene");
   await expect(c).toHaveAttribute("data-snow-count", "600");
+  await show(page);
+  await page.locator("#snow").fill("2400");
+  await expect(c).toHaveAttribute("data-snow-count", "2400");
+  await page.reload();
+  await expect(page.locator("#globe")).toHaveAttribute("data-ready", "true");
+  await expect(c).toHaveAttribute("data-snow-count", "2400");
+  await show(page);
+  await expect(page.locator("#snow")).toHaveValue("2400");
+  await page.getByRole("button", { name: "Reset to original" }).click();
+  await expect(c).toHaveAttribute("data-snow-count", "1000");
 });
 test("five wallpapers and four snow palettes yield distinct visible still frames", async ({
   page,

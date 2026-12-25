@@ -4,7 +4,7 @@ import type { Goodie, GoodieId } from "./goodies";
 import { EnsembleLibrary, disposeModel, type Ensemble } from "./ensemble";
 import type { Catalog, Outfit } from "./wardrobe";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { GlobeSim, clamp, MAX_FLAKES } from "./physics";
+import { GlobeSim, clamp, DEFAULT_FLAKES, MAX_FLAKES } from "./physics";
 import { type Preferences, snowColors } from "./preferences";
 import type { State } from "./config";
 const rand = (seed: number) => () => {
@@ -78,7 +78,7 @@ export class GlobeView {
     const rim = new T.DirectionalLight(0xc5e6e5, 0.78);
     rim.position.set(4, 2, -4);
     this.scene.add(rim);
-    this.sim = new GlobeSim(600, rand(73625));
+    this.sim = new GlobeSim(DEFAULT_FLAKES, rand(73625));
     this.sim.quiet = quiet;
     const plane = new T.PlaneGeometry(1, 1);
     const snowmat = new T.MeshBasicMaterial({
@@ -339,8 +339,14 @@ export class GlobeView {
       this.canvas.dataset.snowCount = snow;
     if (this.canvas.dataset.groundCount !== settled)
       this.canvas.dataset.groundCount = settled;
-    this.layer.instanceMatrix.needsUpdate = true;
-    this.glitter.instanceMatrix.needsUpdate = true;
+    // Only transfer matrices that are drawn. The doubled cap need not double
+    // per-frame GPU uploads for existing saved or fresh default densities.
+    for (const mesh of [this.layer, this.glitter]) {
+      if (!mesh.count) continue;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
   }
   async outfit(c: Catalog, o: Outfit, valid: () => boolean) {
