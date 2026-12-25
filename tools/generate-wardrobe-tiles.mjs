@@ -39,17 +39,16 @@ const W = 160,
   { columns: cols, rows } = manifest.tiles;
 assert(cols === 8 && rows === 9, "Unexpected wardrobe atlas grid");
 const items = [];
-for (const slot of ["heads", "tops", "bottoms", "shoes", "outfits"]) {
-  for (const item of manifest[slot] ?? []) items.push({ ...item, slot });
-}
-for (const [slot, id, idx] of [
-  ["headwear", "santa", 69],
-  ["headwear", "crown", 70],
-  ["accessories", "glasses", 71],
+for (const slot of [
+  "heads",
+  "tops",
+  "bottoms",
+  "shoes",
+  "outfits",
+  "headwear",
+  "accessories",
 ]) {
-  const item = manifest[slot]?.find((item) => item.id === id);
-  assert(item, "Missing " + id);
-  items.push({ ...item, slot, tile: item.tile ?? idx });
+  for (const item of manifest[slot] ?? []) items.push({ ...item, slot });
 }
 const byTile = new Set();
 for (const item of items) {

@@ -77,6 +77,8 @@ test("public wardrobe includes all listed native modules including one-pieces an
   assert(!allow.has("private/photos.jpg"));
   for (const change of [
     (x) => (x.provenance = "private"),
+    (x) => (x.shoes[0].tile = x.heads[0].tile),
+    (x) => (x.headwear[1].tile = x.tiles.rows * x.tiles.columns),
     (x) => (x.heads[0].privateSource = "example"),
     (x) => (x.shoes.at(-1).variants[0].recipe = "example"),
     (x) => (x.hairColors.base.options[0].privateNote = "example"),

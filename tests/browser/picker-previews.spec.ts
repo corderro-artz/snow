@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
-import wardrobe from "../../public/wardrobe.json";
+import { readFileSync } from "node:fs";
+const wardrobe: typeof import("../../public/wardrobe.json") = JSON.parse(
+  readFileSync(new URL("../../public/wardrobe.json", import.meta.url), "utf8"),
+);
 
 const sections: [string, string, { id: string; tile: number }[]][] = [
   ["head", "head", wardrobe.heads],

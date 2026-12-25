@@ -102,6 +102,33 @@ export function wardrobeAssets(c) {
     keys(c.tiles, ["file", "columns", "rows"]);
     if (c.tiles.file !== "wardrobe-tiles.webp")
       throw Error("Invalid wardrobe art.");
+    const { columns, rows } = c.tiles;
+    if (
+      ![columns, rows].every((n) => Number.isSafeInteger(n) && n > 0 && n <= 64)
+    )
+      throw Error("Invalid wardrobe grid.");
+    const seen = new Set();
+    for (const group of [
+      "heads",
+      "tops",
+      "bottoms",
+      "shoes",
+      "outfits",
+      "headwear",
+      "accessories",
+    ]) {
+      for (const item of c[group] ?? []) {
+        if (item.tile === undefined) continue; // Legacy catalogs may use unillustrated labels.
+        if (
+          !Number.isSafeInteger(item.tile) ||
+          item.tile < 0 ||
+          item.tile >= columns * rows ||
+          seen.has(item.tile)
+        )
+          throw Error("Invalid or duplicate wardrobe thumbnail.");
+        seen.add(item.tile);
+      }
+    }
     result.add(c.tiles.file);
   }
   return result;
