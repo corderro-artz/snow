@@ -24,6 +24,19 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           path: dist
+  # The one check that main requires. A new job that checks something is added
+  # to its needs. One that fails, is cancelled or is skipped makes it fail.
+  ci:
+    if: ${{ always() }}
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ]; done
   deploy:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
